@@ -238,8 +238,16 @@ export const AsciiHeart = () => {
         rowStart.push(Math.floor(rnd() * 12));
       }
     };
+    let raf = 0;
     layout();
-    const ro = new ResizeObserver(layout);
+    // Com movimento reduzido o coração é um quadro parado: só redesenha quando o tamanho muda.
+    const ro = new ResizeObserver(() => {
+      layout();
+      if (reduced) {
+        cancelAnimationFrame(raf);
+        raf = requestAnimationFrame(frame);
+      }
+    });
     ro.observe(box);
 
     const gx: number[] = [];
@@ -247,7 +255,6 @@ export const AsciiHeart = () => {
     const gs: string[] = [];
     const gc: string[] = [];
 
-    let raf = 0;
     let finished = false;
 
     const frame = (now: number) => {
@@ -263,7 +270,7 @@ export const AsciiHeart = () => {
       // Batimento depois de pronto: dois pulsos curtos por ciclo, saindo do centro e chegando à borda.
       const beatAt = (r: number) => {
         // Começa a pulsar quando o preenchimento está quase no fim, entrando aos poucos.
-        const gate = reduced ? 1 : clamp((t - (FILL_START + FILL_TIME * 0.75)) / 1.2, 0, 1);
+        const gate = reduced ? 0 : clamp((t - (FILL_START + FILL_TIME * 0.75)) / 1.2, 0, 1);
         if (!gate) return 0;
         const ph = (((t * 0.9 - r * 0.1) % 1) + 1) % 1;
         return gate * Math.max(Math.exp(-(((ph - 0.05) / 0.05) ** 2)), 0.7 * Math.exp(-(((ph - 0.28) / 0.06) ** 2)));
@@ -301,7 +308,7 @@ export const AsciiHeart = () => {
             const m = outP < 1 ? Math.exp(-since * 9) : 0;
             const tip = m > 0.55;
             const beat = beatAt(radial[k]);
-            const shine = 0.85 + 0.15 * Math.sin(t * 2 + i * 0.4 + j * 0.3);
+            const shine = reduced ? 1 : 0.85 + 0.15 * Math.sin(t * 2 + i * 0.4 + j * 0.3);
             const f = (0.95 + 0.22 * beat) * shine;
             const [r, g, b] = red(0.62 + 0.2 * (1 - hv) + 0.05 * beat);
             const mm = Math.min(1, m * 1.15);
@@ -324,7 +331,7 @@ export const AsciiHeart = () => {
           // Luz de dentro: miolo bordô profundo, borda rosa-clara; a palavra só varia um pouco.
           const dp = depth[k];
           const base = clamp(0.9 - 0.62 * Math.pow(dp, 0.7) + 0.1 * (hv - 0.5) + 0.14 * (wv - 0.5) + 0.08 * beat, 0, 1);
-          const wave = end ? 0.08 * Math.sin(t * 2.2 - j * 0.35 + i * 0.12) : 0;
+          const wave = end && !reduced ? 0.08 * Math.sin(t * 2.2 - j * 0.35 + i * 0.12) : 0;
           const f = (0.85 + 0.22 * wv + wave + 0.25 * beat) * Math.min(1, 0.4 + age * 0.3);
           const [r, g, b] = red(base);
           ctx.fillStyle = rgb(r * 0.16, g * 0.1, b * 0.12);
@@ -345,7 +352,7 @@ export const AsciiHeart = () => {
         ctx.fillStyle = gs[g];
         ctx.fillText(gc[g], gx[g], gy[g]);
       }
-      raf = requestAnimationFrame(frame);
+      if (!reduced) raf = requestAnimationFrame(frame);
     };
     raf = requestAnimationFrame(frame);
     return () => {
@@ -360,6 +367,8 @@ export const AsciiHeart = () => {
         <canvas ref={canvasRef} className="block" aria-label="Um coração desenhado com palavras de amor e carinho" role="img" />
       </div>
       <footer
+        // Invisível durante a introdução: fora do Tab e do leitor de tela até aparecer.
+        inert={!done}
         className={`flex items-center justify-between gap-4 px-4 py-3 transition-opacity duration-1000 sm:px-6 ${done ? "opacity-100" : "pointer-events-none opacity-0"}`}
       >
         <div>

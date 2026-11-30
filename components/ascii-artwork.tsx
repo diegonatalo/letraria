@@ -172,8 +172,16 @@ export const AsciiArtwork = ({ src, thumb, nav, title, credit, about, source }: 
       overlayDirty = true;
       art?.layout({ width: W, height: H, dpr, originX: offX, originY: offY, cw, ch, cols, rows, fontPx });
     };
+    let raf = 0;
     layout();
-    const ro = new ResizeObserver(layout);
+    // Com movimento reduzido a obra é um quadro parado: só redesenha quando o tamanho muda.
+    const ro = new ResizeObserver(() => {
+      layout();
+      if (reduced) {
+        cancelAnimationFrame(raf);
+        raf = requestAnimationFrame(frame);
+      }
+    });
     ro.observe(box);
 
     const sample = (u: number, v: number, out: number[]) => {
@@ -230,12 +238,12 @@ export const AsciiArtwork = ({ src, thumb, nav, title, credit, about, source }: 
       }
     };
 
-    let raf = 0;
     let finished = false;
     const acc = [0, 0, 0];
 
     const frame = (now: number) => {
-      const t = (now - startRef.current) / 1000;
+      // Tempo parado com movimento reduzido: sem ondulação, cintilação nem brilho na moldura.
+      const t = reduced ? 0 : (now - startRef.current) / 1000;
       const p = reduced ? 1 : clamp((t - INTRO - DELAY) / DURATION, 0, 1);
       const ip = reduced ? 1 : clamp(t / (INTRO * 0.8), 0, 1) * 1.1; // progresso da moldura (passa de 1 para fechar os cantos)
       const alpha = reduced ? 1 : clamp((t - INTRO * 0.6) / 0.9, 0, 1); // a pintura surge de dentro da moldura
@@ -262,7 +270,7 @@ export const AsciiArtwork = ({ src, thumb, nav, title, credit, about, source }: 
           ctx.clearRect(0, 0, canvas.width / dpr, canvas.height / dpr);
           drawFrame(t, ip);
         }
-        raf = requestAnimationFrame(frame);
+        if (!reduced) raf = requestAnimationFrame(frame);
         return;
       }
 
@@ -320,7 +328,7 @@ export const AsciiArtwork = ({ src, thumb, nav, title, credit, about, source }: 
       }
       ctx.globalAlpha = 1;
       drawFrame(t, ip);
-      raf = requestAnimationFrame(frame);
+      if (!reduced) raf = requestAnimationFrame(frame);
     };
     raf = requestAnimationFrame(frame);
     return () => {
@@ -342,6 +350,8 @@ export const AsciiArtwork = ({ src, thumb, nav, title, credit, about, source }: 
         )}
       </div>
       <footer
+        // Invisível durante a introdução: fora do Tab e do leitor de tela até aparecer.
+        inert={!done}
         className={`flex flex-col gap-3 px-4 pb-4 pt-2 transition-opacity duration-1000 sm:flex-row sm:items-center sm:justify-between sm:px-6 ${done ? "opacity-100" : "pointer-events-none opacity-0"}`}
       >
         <div className="min-w-0">

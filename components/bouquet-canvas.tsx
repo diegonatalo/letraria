@@ -302,6 +302,8 @@ export const BouquetCanvas = <F extends { delay: number; sid: number }>({ engine
         />
       </div>
       <footer
+        // Invisível durante a introdução: fora do Tab e do leitor de tela até aparecer.
+        inert={!(done || reduced)}
         className={`flex items-center justify-between gap-4 px-4 py-3 transition-opacity duration-1000 sm:px-6 ${done || reduced ? "opacity-100" : "pointer-events-none opacity-0"}`}
       >
         <div>
