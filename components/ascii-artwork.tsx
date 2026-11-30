@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { FONT, RAMP, clamp } from "@/lib/ascii";
+import { createFrameGate } from "@/lib/frame-gate";
 import { createGlArt } from "@/lib/gl-art";
 
 const MAX_ROWS = 130; // limita a grade em obras verticais
@@ -44,10 +45,14 @@ export const AsciiArtwork = ({ src, thumb, nav, title, credit, about, source }: 
   const dimsRef = useRef({ w: 1, h: 1 });
   const boxRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const glCanvasRef = useRef<HTMLCanvasElement>(null);
+  const glHostRef = useRef<HTMLDivElement>(null);
   const imgRef = useRef<HTMLImageElement | null>(null);
   const startRef = useRef(0);
   const [ready, setReady] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  // Vira false se o navegador derrubar o contexto WebGL: a obra segue no canvas 2D.
+  const [useGl, setUseGl] = useState(true);
   const [done, setDone] = useState(false);
   const [aboutOpen, setAboutOpen] = useState(false);
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -97,17 +102,31 @@ export const AsciiArtwork = ({ src, thumb, nav, title, credit, about, source }: 
     op.catch(() => {}); // o navegador pode recusar (ex.: janelas embutidas)
   }, []);
 
-  // Carrega a pintura uma vez.
+  // Carrega a pintura uma vez (de novo a cada "Tentar de novo").
   useEffect(() => {
+    let cancelled = false;
     const img = new Image();
     img.onload = () => {
+      if (cancelled) return;
       imgRef.current = img;
       dimsRef.current = { w: img.naturalWidth, h: img.naturalHeight };
       startRef.current = performance.now();
       setReady(true);
     };
+    img.onerror = () => {
+      if (!cancelled) setLoadFailed(true);
+    };
     img.src = src;
-  }, [src]);
+    return () => {
+      cancelled = true;
+      img.onload = img.onerror = null;
+    };
+  }, [src, attempt]);
+
+  const retryLoad = useCallback(() => {
+    setLoadFailed(false);
+    setAttempt((n) => n + 1);
+  }, []);
 
   useEffect(() => {
     if (!ready) return;
@@ -116,7 +135,17 @@ export const AsciiArtwork = ({ src, thumb, nav, title, credit, about, source }: 
     const ctx = canvas.getContext("2d")!;
     const img = imgRef.current!;
     // Na GPU (WebGL2) a pintura flui a 60 fps; sem WebGL2 o desenho cai para o canvas 2D, bem mais pesado.
-    const art = createGlArt(glCanvasRef.current!, img);
+    // Um canvas GL novo a cada execução: o dispose libera o contexto, e um contexto perdido não volta a servir.
+    const glCanvas = document.createElement("canvas");
+    glCanvas.className = "absolute left-0 top-0";
+    glHostRef.current!.append(glCanvas);
+    const art = useGl ? createGlArt(glCanvas, img) : null;
+    // Perda de contexto (reset da GPU, falta de memória, contextos demais): segue no canvas 2D.
+    const onContextLost = (e: Event) => {
+      e.preventDefault();
+      setUseGl(false);
+    };
+    glCanvas.addEventListener("webglcontextlost", onContextLost);
     let pixels = new Uint8ClampedArray(0);
     if (!art) {
       const c = document.createElement("canvas");
@@ -173,6 +202,18 @@ export const AsciiArtwork = ({ src, thumb, nav, title, credit, about, source }: 
       art?.layout({ width: W, height: H, dpr, originX: offX, originY: offY, cw, ch, cols, rows, fontPx });
     };
     let raf = 0;
+    // Pausa com a aba oculta ou a obra fora da tela; ao voltar, o relógio segue de onde parou.
+    const gate = createFrameGate((running, pausedMs) => {
+      cancelAnimationFrame(raf);
+      raf = 0;
+      if (!running) return;
+      startRef.current += pausedMs;
+      if (!reduced) raf = requestAnimationFrame(frame);
+    });
+    const onVisibility = () => gate.set("hidden", document.hidden, performance.now());
+    document.addEventListener("visibilitychange", onVisibility);
+    const io = new IntersectionObserver(([entry]) => gate.set("offscreen", !entry.isIntersecting, performance.now()));
+    io.observe(box);
     layout();
     // Com movimento reduzido a obra é um quadro parado: só redesenha quando o tamanho muda.
     const ro = new ResizeObserver(() => {
@@ -270,7 +311,7 @@ export const AsciiArtwork = ({ src, thumb, nav, title, credit, about, source }: 
           ctx.clearRect(0, 0, canvas.width / dpr, canvas.height / dpr);
           drawFrame(t, ip);
         }
-        if (!reduced) raf = requestAnimationFrame(frame);
+        if (!reduced && gate.running) raf = requestAnimationFrame(frame);
         return;
       }
 
@@ -328,25 +369,45 @@ export const AsciiArtwork = ({ src, thumb, nav, title, credit, about, source }: 
       }
       ctx.globalAlpha = 1;
       drawFrame(t, ip);
-      if (!reduced) raf = requestAnimationFrame(frame);
+      if (!reduced && gate.running) raf = requestAnimationFrame(frame);
     };
     raf = requestAnimationFrame(frame);
     return () => {
       cancelAnimationFrame(raf);
       ro.disconnect();
+      io.disconnect();
+      document.removeEventListener("visibilitychange", onVisibility);
+      // Sai antes do dispose: o loseContext dele dispara o mesmo evento.
+      glCanvas.removeEventListener("webglcontextlost", onContextLost);
       art?.dispose();
+      glCanvas.remove();
     };
-  }, [ready]);
+  }, [ready, useGl]);
 
 
 
   return (
     <div className="relative flex h-full w-full flex-col">
       <div ref={boxRef} className="relative min-h-0 flex-1" onClick={replay}>
-        <canvas ref={glCanvasRef} aria-hidden className="absolute left-0 top-0" />
+        {/* O canvas WebGL é criado no efeito de desenho, dentro deste contêiner. */}
+        <div ref={glHostRef} aria-hidden />
         <canvas ref={canvasRef} className="absolute left-0 top-0" aria-label={`${title} em arte ASCII animada`} role="img" />
-        {!ready && (
+        {!ready && !loadFailed && (
           <p className="absolute inset-0 grid place-items-center font-mono text-sm text-slate-400">carregando a pintura…</p>
+        )}
+        {loadFailed && (
+          <div role="alert" className="absolute inset-0 flex flex-col items-center justify-center gap-4 px-6 text-center">
+            <p className="font-mono text-sm text-slate-300">Não foi possível carregar a pintura.</p>
+            <button
+              onClick={(e) => {
+                e.stopPropagation(); // o clique na área da obra repete o zoom
+                retryLoad();
+              }}
+              className="inline-flex h-9 items-center rounded-full border border-gold/60 bg-gold/10 px-4 font-mono text-xs text-gold-light transition hover:bg-gold/20"
+            >
+              Tentar de novo
+            </button>
+          </div>
         )}
       </div>
       <footer

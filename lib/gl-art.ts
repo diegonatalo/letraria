@@ -81,22 +81,34 @@ export type GlArt = {
 /** Devolve null se o navegador não oferece WebGL2 (aí o chamador usa o desenho em canvas 2D). */
 export function createGlArt(canvas: HTMLCanvasElement, img: HTMLImageElement): GlArt | null {
   const gl = canvas.getContext("webgl2", { antialias: false, alpha: true, premultipliedAlpha: true });
-  if (!gl) return null;
+  if (!gl || gl.isContextLost()) return null;
+  // Libera o contexto na hora, sem esperar o GC: o navegador limita os contextos WebGL ativos.
+  const release = () => gl.getExtension("WEBGL_lose_context")?.loseContext();
 
   const compile = (type: number, src: string) => {
-    const s = gl.createShader(type)!;
+    const s = gl.createShader(type);
+    if (!s) return null;
     gl.shaderSource(s, src);
     gl.compileShader(s);
-    return gl.getShaderParameter(s, gl.COMPILE_STATUS) ? s : null;
+    if (gl.getShaderParameter(s, gl.COMPILE_STATUS)) return s;
+    gl.deleteShader(s);
+    return null;
   };
   const vs = compile(gl.VERTEX_SHADER, VERT);
   const fs = compile(gl.FRAGMENT_SHADER, FRAG);
-  const prog = gl.createProgram()!;
-  if (!vs || !fs) return null;
+  const prog = gl.createProgram();
+  const fail = () => {
+    gl.deleteShader(vs);
+    gl.deleteShader(fs);
+    gl.deleteProgram(prog);
+    release();
+    return null;
+  };
+  if (!vs || !fs || !prog) return fail();
   gl.attachShader(prog, vs);
   gl.attachShader(prog, fs);
   gl.linkProgram(prog);
-  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return null;
+  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return fail();
   gl.useProgram(prog);
 
   const u = (name: string) => gl.getUniformLocation(prog, name);
@@ -174,6 +186,9 @@ export function createGlArt(canvas: HTMLCanvasElement, img: HTMLImageElement): G
       gl.deleteTexture(imgTex);
       gl.deleteTexture(atlasTex);
       gl.deleteProgram(prog);
+      gl.deleteShader(vs);
+      gl.deleteShader(fs);
+      release();
     },
   };
 }

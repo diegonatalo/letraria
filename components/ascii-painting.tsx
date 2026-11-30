@@ -102,8 +102,13 @@ export const AsciiPainting = ({ src, glyph = 8, tour, focus = WHOLE, aspect, cla
     };
 
     const tick = (now: number) => {
+      // Fora da tela o loop para de vez; o IntersectionObserver o retoma.
+      if (!visible) {
+        raf = 0;
+        return;
+      }
       raf = requestAnimationFrame(tick);
-      if (!visible || !px) return;
+      if (!px) return;
       if (tour) {
         if (reduce) {
           if (dirty) draw(WHOLE, 0);
@@ -135,6 +140,7 @@ export const AsciiPainting = ({ src, glyph = 8, tour, focus = WHOLE, aspect, cla
     const io = new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting;
       dirty = true;
+      if (visible && !raf) raf = requestAnimationFrame(tick);
     });
     io.observe(canvas);
     const ro = new ResizeObserver(() => (dirty = true));
