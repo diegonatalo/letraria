@@ -4,6 +4,10 @@ import { AsciiArtwork } from "@/components/ascii-artwork";
 import { BackLink } from "@/components/back-link";
 import { WORKS, getWork, workImage, workThumb } from "@/lib/works";
 
+// A obra lê `params` fora de <Suspense>: sem isto, o Next acusa na navegação que a rota
+// não tem casca instantânea. As páginas continuam pré-geradas por generateStaticParams.
+export const instant = false;
+
 export function generateStaticParams() {
   return WORKS.map((w) => ({ slug: w.slug }));
 }
