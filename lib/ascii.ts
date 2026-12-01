@@ -3,6 +3,9 @@ export const RAMP = ".,:;-=+*xo#%&@";
 
 export const FONT = 'Consolas, "Cascadia Mono", "Courier New", monospace';
 
+/** Margem do IntersectionObserver: as imagens começam a baixar quando o quadro está a essa distância da tela. */
+export const NEAR_SCREEN = "300px";
+
 export const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 
 /** Brilho (0..1) -> caractere da rampa. */
