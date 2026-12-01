@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { AboutSheet } from "@/components/about-sheet";
 import { FONT, RAMP, clamp } from "@/lib/ascii";
 import { createFrameGate } from "@/lib/frame-gate";
 import { createGlArt } from "@/lib/gl-art";
@@ -18,8 +19,6 @@ const FRAME_Y = 3;
 const easeInOutSine = (t: number) => 0.5 - Math.cos(Math.PI * t) / 2; // senoidal: mais suave nas pontas e sem arrastar no começo
 
 type Neighbor = { href: string; title: string };
-
-const SECTIONS = ["O contexto", "A mensagem", "Curiosidade"];
 
 const ICON = "h-4 w-4 fill-none stroke-current stroke-2 [stroke-linecap:round] [stroke-linejoin:round]";
 const ROUND_BTN =
@@ -55,41 +54,22 @@ export const AsciiArtwork = ({ src, thumb, nav, title, credit, about, source }: 
   const [useGl, setUseGl] = useState(true);
   const [done, setDone] = useState(false);
   const [aboutOpen, setAboutOpen] = useState(false);
-  const closeRef = useRef<HTMLButtonElement>(null);
-  const aboutRef = useRef<HTMLElement>(null);
   // iPhone/Safari não oferece tela cheia em páginas: nesse caso o botão nem aparece.
   const canFullscreen = useSyncExternalStore(
     () => () => {},
     () => !!document.fullscreenEnabled,
     () => false,
   );
-
-  // O painel "Sobre" prende o foco: Tab circula dentro dele, Esc fecha e o foco volta ao botão que o abriu.
-  useEffect(() => {
-    if (!aboutOpen) return;
-    const opener = document.activeElement as HTMLElement | null;
-    closeRef.current?.focus();
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") return setAboutOpen(false);
-      if (e.key !== "Tab") return;
-      const items = aboutRef.current?.querySelectorAll<HTMLElement>("a[href], button:not([disabled])");
-      if (!items || items.length === 0) return;
-      const first = items[0];
-      const last = items[items.length - 1];
-      if (e.shiftKey && document.activeElement === first) {
-        e.preventDefault();
-        last.focus();
-      } else if (!e.shiftKey && document.activeElement === last) {
-        e.preventDefault();
-        first.focus();
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => {
-      window.removeEventListener("keydown", onKey);
-      opener?.focus();
-    };
-  }, [aboutOpen]);
+  // Acompanha a tela cheia também quando ela termina pelo Esc do navegador.
+  const isFullscreen = useSyncExternalStore(
+    (onChange) => {
+      document.addEventListener("fullscreenchange", onChange);
+      return () => document.removeEventListener("fullscreenchange", onChange);
+    },
+    () => !!document.fullscreenElement,
+    () => false,
+  );
+  const closeAbout = useCallback(() => setAboutOpen(false), []);
 
   // Repetir pula a introdução: a moldura já está pronta, só o zoom recomeça.
   const replay = useCallback(() => {
@@ -383,12 +363,10 @@ export const AsciiArtwork = ({ src, thumb, nav, title, credit, about, source }: 
       glCanvas.remove();
     };
   }, [ready, useGl]);
-
-
-
   return (
     <div className="relative flex h-full w-full flex-col">
-      <div ref={boxRef} className="relative min-h-0 flex-1" onClick={replay}>
+      {/* Com o painel "Sobre" aberto, o resto fica inerte: nem o Tab nem o cursor do leitor de tela saem dele. */}
+      <div ref={boxRef} inert={aboutOpen} className="relative min-h-0 flex-1" onClick={replay}>
         {/* O canvas WebGL é criado no efeito de desenho, dentro deste contêiner. */}
         <div ref={glHostRef} aria-hidden />
         <canvas ref={canvasRef} className="absolute left-0 top-0" aria-label={`${title} em arte ASCII animada`} role="img" />
@@ -412,7 +390,7 @@ export const AsciiArtwork = ({ src, thumb, nav, title, credit, about, source }: 
       </div>
       <footer
         // Invisível durante a introdução: fora do Tab e do leitor de tela até aparecer.
-        inert={!done}
+        inert={!done || aboutOpen}
         className={`flex flex-col gap-3 px-4 pb-4 pt-2 transition-opacity duration-1000 sm:flex-row sm:items-center sm:justify-between sm:px-6 ${done ? "opacity-100" : "pointer-events-none opacity-0"}`}
       >
         <div className="min-w-0">
@@ -449,9 +427,14 @@ export const AsciiArtwork = ({ src, thumb, nav, title, credit, about, source }: 
             </svg>
           </button>
           {canFullscreen && (
-            <button onClick={toggleFullscreen} aria-label="Tela cheia" title="Tela cheia" className={ROUND_BTN}>
+            <button
+              onClick={toggleFullscreen}
+              aria-label={isFullscreen ? "Sair da tela cheia" : "Tela cheia"}
+              title={isFullscreen ? "Sair da tela cheia" : "Tela cheia"}
+              className={ROUND_BTN}
+            >
               <svg viewBox="0 0 24 24" className={ICON} aria-hidden>
-                <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />
+                <path d={isFullscreen ? "M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" : "M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"} />
               </svg>
             </button>
           )}
@@ -459,63 +442,7 @@ export const AsciiArtwork = ({ src, thumb, nav, title, credit, about, source }: 
       </footer>
 
       {about && aboutOpen && (
-        <div
-          className="sheet-backdrop absolute inset-0 z-20 flex justify-end bg-black/70 backdrop-blur-[2px] max-sm:items-end"
-          onClick={() => setAboutOpen(false)}
-        >
-          <aside
-            ref={aboutRef}
-            role="dialog"
-            aria-modal="true"
-            aria-label={`Sobre ${title}`}
-            onClick={(e) => e.stopPropagation()}
-            className="sheet overflow-y-auto border-gold/20 bg-night-2 text-slate-300 shadow-2xl max-sm:max-h-[88%] max-sm:w-full max-sm:rounded-t-2xl max-sm:border-t sm:h-full sm:w-full sm:max-w-md sm:border-l"
-          >
-            {thumb && (
-              <div className="relative h-36 overflow-hidden">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={thumb} alt="" className="h-full w-full object-cover opacity-60" />
-                <div className="absolute inset-0 bg-gradient-to-t from-night-2 via-night-2/40 to-transparent" />
-              </div>
-            )}
-            <div className={`px-6 pb-8 ${thumb ? "-mt-14 relative" : "pt-6"}`}>
-              <div className="flex items-start justify-between gap-4">
-                <div>
-                  <h2 className="font-display text-2xl leading-tight text-gold-light">{title}</h2>
-                  <p className="mt-1 font-mono text-xs text-slate-400">{credit}</p>
-                </div>
-                <button ref={closeRef} onClick={() => setAboutOpen(false)} aria-label="Fechar" className={ROUND_BTN}>
-                  <svg viewBox="0 0 24 24" className={ICON} aria-hidden>
-                    <path d="M6 6l12 12M18 6L6 18" />
-                  </svg>
-                </button>
-              </div>
-              <p aria-hidden className="my-5 font-mono text-xs tracking-widest text-gold/50">
-                ──── ✦ ────
-              </p>
-              <div className="space-y-6 text-[15px] leading-relaxed">
-                {about.map((text, i) => (
-                  <section key={i}>
-                    <h3 className="mb-1.5 flex items-center gap-2 font-mono text-xs font-semibold uppercase tracking-wider text-gold">
-                      <span className="text-gold/50">{String(i + 1).padStart(2, "0")}</span>
-                      {SECTIONS[i] ?? "Mais"}
-                    </h3>
-                    <p>{text}</p>
-                  </section>
-                ))}
-              </div>
-              {source && (
-                <p className="mt-8 text-xs text-slate-400">
-                  Imagem em domínio público,{" "}
-                  <a href={source} target="_blank" rel="noreferrer" className="underline hover:text-gold">
-                    arquivo na Wikimedia Commons
-                  </a>
-                  .
-                </p>
-              )}
-            </div>
-          </aside>
-        </div>
+        <AboutSheet title={title} credit={credit} about={about} thumb={thumb} source={source} onClose={closeAbout} />
       )}
     </div>
   );

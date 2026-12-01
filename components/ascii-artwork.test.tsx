@@ -48,4 +48,42 @@ describe("AsciiArtwork", () => {
     // A tentativa anterior foi descartada: um erro atrasado dela não volta a mostrar o aviso.
     expect(first.onerror).toBeNull();
   });
+
+  it("o botão de tela cheia diz quando vai sair dela", () => {
+    Object.defineProperty(document, "fullscreenEnabled", { configurable: true, value: true });
+    let current: Element | null = null;
+    Object.defineProperty(document, "fullscreenElement", { configurable: true, get: () => current });
+    try {
+      render(<AsciiArtwork src="/obras/noite.jpg" title="A Noite Estrelada" credit="Van Gogh, 1889" />);
+      // O rodapé fica inerte até a obra terminar; o botão já existe, só não recebe foco.
+      expect(screen.getByRole("button", { name: "Tela cheia", hidden: true })).toBeInTheDocument();
+
+      current = document.documentElement;
+      act(() => document.dispatchEvent(new Event("fullscreenchange")));
+      expect(screen.getByRole("button", { name: "Sair da tela cheia", hidden: true })).toBeInTheDocument();
+
+      current = null; // o Esc do navegador também sai da tela cheia
+      act(() => document.dispatchEvent(new Event("fullscreenchange")));
+      expect(screen.getByRole("button", { name: "Tela cheia", hidden: true })).toBeInTheDocument();
+    } finally {
+      delete (document as { fullscreenEnabled?: boolean }).fullscreenEnabled;
+      delete (document as { fullscreenElement?: Element | null }).fullscreenElement;
+    }
+  });
+
+  it("com o painel Sobre aberto, a área da obra fica inerte", async () => {
+    const user = userEvent.setup();
+    render(<AsciiArtwork src="/obras/noite.jpg" title="A Noite Estrelada" credit="Van Gogh, 1889" about={["Contexto."]} />);
+    const canvas = screen.getByRole("img", { name: "A Noite Estrelada em arte ASCII animada" });
+    expect(canvas.parentElement).not.toHaveAttribute("inert");
+
+    // O jsdom não aplica o inert, então dá para clicar no botão antes de a introdução terminar.
+    await user.click(screen.getByRole("button", { name: /Sobre a obra/, hidden: true }));
+    expect(screen.getByRole("dialog", { name: "Sobre A Noite Estrelada" })).toBeInTheDocument();
+    expect(canvas.parentElement).toHaveAttribute("inert");
+
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(canvas.parentElement).not.toHaveAttribute("inert");
+  });
 });
