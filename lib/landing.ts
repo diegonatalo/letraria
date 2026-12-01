@@ -29,12 +29,29 @@ export const RAMP_SECTION = {
   text: "A pintura vira uma grade. O brilho de cada célula escolhe um dos catorze caracteres abaixo, do ponto ao arroba, e a cor vem da própria pintura.",
 };
 
+const COUNT = ["zero", "uma", "duas", "três", "quatro", "cinco", "seis", "sete", "oito", "nove", "dez", "onze", "doze"];
+
+/** Número por extenso, no feminino (pinturas, formas); acima de doze, em algarismos. */
+export const spellCount = (n: number, capitalize = false) => {
+  const word = COUNT[n] ?? String(n);
+  return capitalize ? word.charAt(0).toUpperCase() + word.slice(1) : word;
+};
+
+/** Formas desenhadas com letras (não são pinturas). */
+export type Shape = { slug: string; title: string; note: string };
+
+export const SHAPES: Shape[] = [
+  { slug: "coracao", title: "Coração", note: "forma · palavras de carinho" },
+  { slug: "lirios", title: "Lírios", note: "forma · buquê" },
+  { slug: "buque", title: "Buquê de flores", note: "forma · buquê" },
+];
+
 export type Step = { title: string; text: string };
 
 export const STEPS: Step[] = [
   {
     title: "Escolha uma obra",
-    text: "Onze pinturas em domínio público e três formas desenhadas com letras: um coração, lírios e hortênsias.",
+    text: `${spellCount(WORKS.length, true)} pinturas em domínio público e ${spellCount(SHAPES.length)} formas desenhadas com letras: um coração, lírios e um buquê de flores.`,
   },
   {
     title: "Veja o zoom",
@@ -62,15 +79,6 @@ export const THUMB_ASPECT: Record<string, number> = {
   "o-grito": 500 / 637,
   "mona-lisa": 500 / 745,
 };
-
-/** Formas desenhadas com letras (não são pinturas). */
-export type Shape = { slug: string; title: string; note: string };
-
-export const SHAPES: Shape[] = [
-  { slug: "coracao", title: "Coração", note: "forma · palavras de carinho" },
-  { slug: "lirios", title: "Lírios", note: "forma · buquê" },
-  { slug: "buque", title: "Hortênsias", note: "forma · buquê" },
-];
 
 /** "Vincent van Gogh" -> "Van Gogh"; "Leonardo da Vinci" -> "Da Vinci". */
 export const shortArtist = (artist: string) => {
@@ -120,11 +128,3 @@ export const RAMP_COLORS = [
 
 /** Onde começa a faixa de brilho de cada caractere, em %: 00, 07, 14... */
 export const rampStart = (index: number, total: number) => String(Math.floor((index * 100) / total)).padStart(2, "0");
-
-const COUNT = ["zero", "uma", "duas", "três", "quatro", "cinco", "seis", "sete", "oito", "nove", "dez", "onze", "doze"];
-
-/** Número por extenso, no feminino (pinturas, formas); acima de doze, em algarismos. */
-export const spellCount = (n: number, capitalize = false) => {
-  const word = COUNT[n] ?? String(n);
-  return capitalize ? word.charAt(0).toUpperCase() + word.slice(1) : word;
-};

@@ -40,7 +40,7 @@ export default function NotFound() {
         <p className="mt-8 font-display text-2xl text-slate-100 sm:text-3xl">Essa página se perdeu entre as letras.</p>
         <p className="mt-3 max-w-md text-slate-400">O endereço não existe ou foi trocado. Volte à galeria para ver as obras.</p>
         <Link
-          href="/"
+          href="/app"
           className="mt-8 rounded-full border border-gold/40 px-5 py-2 font-mono text-sm text-gold transition hover:border-gold hover:bg-gold/10"
         >
           ← Galeria

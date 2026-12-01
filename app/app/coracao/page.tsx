@@ -14,7 +14,7 @@ export const metadata = {
 
 export default function Heart() {
   return (
-    <main className="relative h-screen w-screen overflow-hidden bg-[#07020a]">
+    <main className="relative h-dvh w-full overflow-hidden bg-[#07020a]">
       <BackLink tone="rose" />
       <AsciiHeart />
     </main>

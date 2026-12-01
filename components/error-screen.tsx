@@ -29,7 +29,7 @@ export const ErrorScreen = ({ error, retry }: ErrorScreenProps) => {
             Tentar de novo
           </button>
           <Link
-            href="/"
+            href="/app"
             className="rounded-full border border-gold/40 px-5 py-2 font-mono text-sm text-gold transition hover:border-gold hover:bg-gold/10"
           >
             ← Galeria
