@@ -15,7 +15,7 @@ import {
   spellCount,
 } from "@/lib/landing";
 import { MOVED_PAGES } from "@/lib/redirects";
-import { getWork } from "@/lib/works";
+import { WORKS, getWork } from "@/lib/works";
 
 describe("landing", () => {
   it("as obras em destaque existem na galeria", () => {
@@ -43,6 +43,15 @@ describe("landing", () => {
   it("tem 3 passos sem títulos repetidos", () => {
     expect(STEPS).toHaveLength(3);
     expect(new Set(STEPS.map((s) => s.title)).size).toBe(3);
+  });
+
+  it("o primeiro passo conta as obras e as formas que existem", () => {
+    expect(STEPS[0].text).toContain(`${spellCount(WORKS.length, true)} pinturas`);
+    expect(STEPS[0].text).toContain(`${spellCount(SHAPES.length)} formas`);
+  });
+
+  it("a forma do buquê misto tem o mesmo nome da página", () => {
+    expect(SHAPES.find((s) => s.slug === "buque")?.title).toBe("Buquê de flores");
   });
 
   it("perguntas sem repetição", () => {

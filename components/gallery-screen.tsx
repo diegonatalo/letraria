@@ -159,7 +159,7 @@ export const GalleryScreen = () => {
                 </h2>
                 <p className="font-mono text-xs text-slate-400">palavras de carinho</p>
                 <p className="mt-2 text-sm text-slate-400">
-                  Um contorno que se preenche de baixo para cima com palavras de carinho.
+                  Um contorno que se desenha de baixo para cima e se preenche a partir do centro com palavras de carinho.
                 </p>
               </div>
             </Link>

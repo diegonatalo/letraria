@@ -24,9 +24,8 @@ describe("ErrorScreen", () => {
     expect(retry).toHaveBeenCalledOnce();
   });
 
-  it("leva de volta para o início", () => {
+  it("leva de volta para a galeria do app", () => {
     render(<ErrorScreen error={new Error("falhou")} retry={() => {}} />);
-    const hrefs = screen.getAllByRole("link").map((link) => link.getAttribute("href"));
-    expect(hrefs).toContain("/");
+    expect(screen.getByRole("link", { name: "← Galeria" })).toHaveAttribute("href", "/app");
   });
 });
