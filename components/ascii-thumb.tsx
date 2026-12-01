@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { FONT, RAMP, clamp } from "@/lib/ascii";
+import { FONT, NEAR_SCREEN, RAMP, clamp } from "@/lib/ascii";
 
 const COLS = 72;
 
@@ -135,11 +135,21 @@ export const AsciiThumb = ({ src }: { src: string }) => {
       };
     };
     let cleanup = () => {};
-    img.src = src;
+    // Só baixa a imagem quando o cartão chega perto da tela.
+    const loader = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting) return;
+        loader.disconnect();
+        img.src = src;
+      },
+      { rootMargin: NEAR_SCREEN },
+    );
+    loader.observe(box);
 
     return () => {
       cancelled = true;
       cancelAnimationFrame(raf);
+      loader.disconnect();
       ro?.disconnect();
       cleanup();
     };

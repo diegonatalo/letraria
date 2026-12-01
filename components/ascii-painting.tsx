@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { FONT, RAMP, clamp } from "@/lib/ascii";
+import { FONT, NEAR_SCREEN, RAMP, clamp } from "@/lib/ascii";
 import { type Frame, type Point, luminance, tourFrame, viewFor } from "@/lib/painting";
 
 type Props = {
@@ -159,13 +159,23 @@ export const AsciiPainting = ({ src, glyph = 8, tour, focus = WHOLE, aspect, cla
       px = octx.getImageData(0, 0, iw, ih).data;
       dirty = true;
     };
-    img.src = src;
+    // Só baixa a imagem quando o quadro chega perto da tela; o que já está visível começa na hora.
+    const loader = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting) return;
+        loader.disconnect();
+        img.src = src;
+      },
+      { rootMargin: NEAR_SCREEN },
+    );
+    loader.observe(canvas);
     raf = requestAnimationFrame(tick);
 
     return () => {
       cancelled = true;
       cancelAnimationFrame(raf);
       io.disconnect();
+      loader.disconnect();
       ro.disconnect();
       host.removeEventListener("mouseenter", onEnter);
       host.removeEventListener("mouseleave", onLeave);
