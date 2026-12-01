@@ -2,6 +2,7 @@ import Link from "next/link";
 import { AsciiLogo } from "@/components/ascii-logo";
 import { AsciiRain } from "@/components/ascii-rain";
 import { AsciiThumb } from "@/components/ascii-thumb";
+import { insideHeart } from "@/lib/heart";
 import { WORKS, workThumb } from "@/lib/works";
 
 // Miniatura em texto do coração, gerada na hora da renderização.
@@ -14,7 +15,7 @@ const heartPreview = (() => {
     for (let i = 0; i < 38; i++) {
       const x = ((i + 0.5) / 38 - 0.5) * 2.4;
       const y = 1.3 - ((j + 0.5) / 17) * 2.35;
-      line += (x * x + y * y - 1) ** 3 - x * x * y ** 3 <= 0 ? words[k++ % words.length] : " ";
+      line += insideHeart(x, y) ? words[k++ % words.length] : " ";
     }
     lines.push(line);
   }

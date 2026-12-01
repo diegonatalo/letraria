@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { RAMP } from "@/lib/ascii";
 import {
@@ -17,6 +19,21 @@ import {
 import { MOVED_PAGES } from "@/lib/redirects";
 import { WORKS, getWork } from "@/lib/works";
 
+/** Largura e altura de um JPEG, lidas do marcador SOF (início do quadro). */
+const jpegSize = (file: string) => {
+  const buf = readFileSync(file);
+  let i = 2; // pula o SOI (FFD8)
+  while (i < buf.length) {
+    const marker = buf[i + 1];
+    const len = buf.readUInt16BE(i + 2);
+    // SOF0..SOF15, exceto DHT (C4), JPG (C8) e DAC (CC).
+    if (marker >= 0xc0 && marker <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(marker))
+      return { w: buf.readUInt16BE(i + 7), h: buf.readUInt16BE(i + 5) };
+    i += 2 + len;
+  }
+  throw new Error(`SOF não encontrado em ${file}`);
+};
+
 describe("landing", () => {
   it("as obras em destaque existem na galeria", () => {
     expect(featuredWorks().map((w) => w.slug)).toEqual(FEATURED_SLUGS);
@@ -34,6 +51,13 @@ describe("landing", () => {
 
   it("toda obra com quadro na landing tem a proporção da miniatura", () => {
     for (const slug of [HERO_SLUG, ...FEATURED_SLUGS]) expect(THUMB_ASPECT[slug]).toBeGreaterThan(0);
+  });
+
+  it("a proporção de cada miniatura confere com o arquivo JPEG", () => {
+    for (const [slug, aspect] of Object.entries(THUMB_ASPECT)) {
+      const { w, h } = jpegSize(path.join(process.cwd(), "public", "obras", `${slug}-thumb.jpg`));
+      expect(aspect, slug).toBeCloseTo(w / h, 6);
+    }
   });
 
   it("as formas apontam para páginas que existem no app", () => {

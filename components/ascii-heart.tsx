@@ -1,6 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { easeInOut } from "@/lib/animation";
+import { FONT, clamp } from "@/lib/ascii";
+import { insideHeart } from "@/lib/heart";
+import { mulberry32 } from "@/lib/lily";
 
 const WORDS = [
   "TE AMO",
@@ -36,28 +40,11 @@ const REDS: [number, number, number][] = [
 
 const HEART_ASPECT = 1.1; // largura/altura física do coração
 const GLYPH_RATIO = 0.6; // largura/altura de um glifo monoespaçado
-const FONT = 'Consolas, "Cascadia Mono", "Courier New", monospace';
 
 const OUTLINE_START = 0.3; // s
 const OUTLINE_TIME = 3.6;
 const FILL_START = 3.4;
 const FILL_TIME = 7.5;
-
-const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
-const easeInOut = (t: number) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
-
-function mulberry32(seed: number) {
-  let a = seed;
-  return () => {
-    a = (a + 0x6d2b79f5) | 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
-/** (x, y) matemáticos, y para cima: dentro do coração? */
-const insideHeart = (x: number, y: number) => (x * x + y * y - 1) ** 3 - x * x * y ** 3 <= 0;
 
 const red = (t: number): [number, number, number] => {
   const f = clamp(t, 0, 1) * (REDS.length - 1);

@@ -15,7 +15,7 @@ const DURATION = 7; // segundos até a obra completa
 const FRAME_X = 5; // espessura da moldura em células (as células são ~0,6x mais estreitas que altas)
 const FRAME_Y = 3;
 
-const easeInOut = (t: number) => 0.5 - Math.cos(Math.PI * t) / 2; // senoidal: mais suave nas pontas e sem arrastar no começo
+const easeInOutSine = (t: number) => 0.5 - Math.cos(Math.PI * t) / 2; // senoidal: mais suave nas pontas e sem arrastar no começo
 
 type Neighbor = { href: string; title: string };
 
@@ -293,7 +293,7 @@ export const AsciiArtwork = ({ src, thumb, nav, title, credit, about, source }: 
         setDone(true);
       } else if (p < 1) finished = false;
 
-      const e = easeInOut(p);
+      const e = easeInOutSine(p);
       const z = Math.exp(Math.log(ZOOM_START) * (1 - e));
       // O zoom é sempre centrado no meio da obra, sem deslocamento.
       const cx = 0.5;
