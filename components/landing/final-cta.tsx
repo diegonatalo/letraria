@@ -7,14 +7,13 @@ import { WORKS } from "@/lib/works";
 /** Chamada final, antes do rodapé. */
 export const FinalCta = () => (
   <section
-    aria-labelledby="titulo-final"
+    aria-label="A galeria está aberta."
     className="mx-auto flex max-w-7xl flex-col items-center gap-8 px-5 py-28 text-center sm:px-8 lg:px-12 lg:py-52"
   >
     <p aria-hidden className="font-mono text-xs tracking-[0.3em] text-gold sm:text-sm sm:tracking-[0.5em]">
       {[...RAMP].join(" ")}
     </p>
     <h2
-      id="titulo-final"
       className="font-display text-[clamp(3.25rem,9vw,8.75rem)] leading-[0.92] font-light tracking-[-0.035em] text-paper"
     >
       A galeria

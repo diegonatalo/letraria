@@ -8,10 +8,10 @@ import { getWork, workThumb } from "@/lib/works";
 export const SheetSection = () => {
   const work = getWork(HERO_SLUG)!;
   return (
-    <section aria-labelledby="titulo-ficha" className="mx-auto max-w-7xl px-5 pt-24 sm:px-8 lg:px-12 lg:pt-40">
+    <section aria-label="Toda obra vem com a sua história." className="mx-auto max-w-7xl px-5 pt-24 sm:px-8 lg:px-12 lg:pt-40">
       <div className="flex flex-wrap items-center gap-12 lg:gap-24">
         <div className="flex min-w-0 flex-[1_1_22rem] flex-col gap-7">
-          <SectionHeading id="titulo-ficha" eyebrow="Ficha da obra" title="Toda obra vem" accent="com a sua história." />
+          <SectionHeading eyebrow="Ficha da obra" title="Toda obra vem" accent="com a sua história." />
           <p className="max-w-[42ch] font-mono text-[15px] leading-7 text-slate-400">
             Enquanto as letras dançam, a ficha conta onde e quando o quadro nasceu, como costuma ser lido e uma curiosidade
             para levar da visita.

@@ -1,6 +1,7 @@
 import Link from "next/link";
+import { InPageLink } from "@/components/skip-link";
 
-const NAV = [
+const NAV: { href: `#${string}`; label: string }[] = [
   { href: "#acervo", label: "Acervo" },
   { href: "#como-funciona", label: "Como funciona" },
   { href: "#perguntas", label: "Perguntas" },
@@ -17,9 +18,9 @@ export const LandingHeader = () => (
     </Link>
     <nav aria-label="Principal" className="flex items-center gap-8 font-mono text-[13px] tracking-wide">
       {NAV.map((item) => (
-        <a key={item.href} href={item.href} className="hidden text-slate-300 transition hover:text-gold-light md:inline">
+        <InPageLink key={item.href} href={item.href} className="hidden text-slate-300 transition hover:text-gold-light md:inline">
           {item.label}
-        </a>
+        </InPageLink>
       ))}
       <Link
         href="/app"

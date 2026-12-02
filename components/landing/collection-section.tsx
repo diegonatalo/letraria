@@ -11,9 +11,9 @@ const LEADER = "flex-1 -translate-y-1 border-b border-dotted border-paper/25 tra
 
 /** O acervo: parede com algumas obras e o catálogo completo. */
 export const CollectionSection = () => (
-  <section id="acervo" aria-labelledby="titulo-acervo" className="mx-auto max-w-7xl scroll-mt-8 px-5 pt-24 sm:px-8 lg:px-12 lg:pt-40">
+  <section id="acervo" aria-label="Uma parede de clássicos." className="mx-auto max-w-7xl scroll-mt-8 px-5 pt-24 sm:px-8 lg:px-12 lg:pt-40">
     <div className="flex flex-wrap items-end justify-between gap-x-16 gap-y-6">
-      <SectionHeading id="titulo-acervo" eyebrow="O acervo" title="Uma parede" accent="de clássicos." />
+      <SectionHeading eyebrow="O acervo" title="Uma parede" accent="de clássicos." />
       <p className="max-w-md font-mono text-[15px] leading-7 text-slate-400">
         Passe o mouse sobre um quadro: as letras se agitam e a tela se aproxima. Reproduções a partir da Wikimedia Commons.
       </p>
