@@ -89,7 +89,7 @@
     },
     {
       "title": "Movimento reduzido",
-      "desc": "Se o seu sistema pede menos animação, as obras aparecem já prontas, sem zoom nem desenho progressivo."
+      "desc": "Se o seu sistema pede menos animação, as obras aparecem já prontas, sem zoom nem desenho progressivo, e o botão \"Repetir\" não aparece."
     }
   ],
   "credits": [
