@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { easeInOut } from "@/lib/animation";
 import { FONT, clamp } from "@/lib/ascii";
 import { insideHeart } from "@/lib/heart";
@@ -60,6 +60,12 @@ export const AsciiHeart = () => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const startRef = useRef(0);
   const [done, setDone] = useState(false);
+  // Com movimento reduzido o coração já nasce completo: o rodapé aparece de cara e não há o que repetir.
+  const reduced = useSyncExternalStore(
+    () => () => {},
+    () => window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+    () => false,
+  );
 
   const replay = useCallback(() => {
     startRef.current = performance.now();
@@ -350,24 +356,26 @@ export const AsciiHeart = () => {
 
   return (
     <div className="relative flex h-full w-full flex-col">
-      <div ref={boxRef} className="relative min-h-0 flex-1" onClick={replay}>
+      <div ref={boxRef} className="relative min-h-0 flex-1" onClick={reduced ? undefined : replay}>
         <canvas ref={canvasRef} className="block" aria-label="Um coração desenhado com palavras de amor e carinho" role="img" />
       </div>
       <footer
         // Invisível durante a introdução: fora do Tab e do leitor de tela até aparecer.
-        inert={!done}
-        className={`flex items-center justify-between gap-4 px-4 py-3 transition-opacity duration-1000 sm:px-6 ${done ? "opacity-100" : "pointer-events-none opacity-0"}`}
+        inert={!(done || reduced)}
+        className={`flex items-center justify-between gap-4 px-4 py-3 transition-opacity duration-1000 sm:px-6 ${done || reduced ? "opacity-100" : "pointer-events-none opacity-0"}`}
       >
         <div>
           <h1 className="font-display text-xl leading-tight text-rose-100 sm:text-2xl">Coração</h1>
           <p className="font-mono text-xs text-rose-200/60">palavras de amor e carinho</p>
         </div>
-        <button
-          onClick={replay}
-          className="inline-flex items-center gap-2 rounded-full border border-rose-900 px-4 py-1.5 font-mono text-xs text-rose-200 transition hover:border-rose-300 hover:text-rose-100"
-        >
-          <span aria-hidden>↻</span> Repetir
-        </button>
+        {!reduced && (
+          <button
+            onClick={replay}
+            className="inline-flex items-center gap-2 rounded-full border border-rose-900 px-4 py-1.5 font-mono text-xs text-rose-200 transition hover:border-rose-300 hover:text-rose-100"
+          >
+            <span aria-hidden>↻</span> Repetir
+          </button>
+        )}
       </footer>
     </div>
   );

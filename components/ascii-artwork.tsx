@@ -54,6 +54,12 @@ export const AsciiArtwork = ({ src, thumb, nav, title, credit, about, source }: 
   const [useGl, setUseGl] = useState(true);
   const [done, setDone] = useState(false);
   const [aboutOpen, setAboutOpen] = useState(false);
+  // Com movimento reduzido a obra já nasce completa: o rodapé aparece de cara e não há zoom para repetir.
+  const reduced = useSyncExternalStore(
+    () => () => {},
+    () => window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+    () => false,
+  );
   // iPhone/Safari não oferece tela cheia em páginas: nesse caso o botão nem aparece.
   const canFullscreen = useSyncExternalStore(
     () => () => {},
@@ -366,7 +372,7 @@ export const AsciiArtwork = ({ src, thumb, nav, title, credit, about, source }: 
   return (
     <div className="relative flex h-full w-full flex-col">
       {/* Com o painel "Sobre" aberto, o resto fica inerte: nem o Tab nem o cursor do leitor de tela saem dele. */}
-      <div ref={boxRef} inert={aboutOpen} className="relative min-h-0 flex-1" onClick={replay}>
+      <div ref={boxRef} inert={aboutOpen} className="relative min-h-0 flex-1" onClick={reduced ? undefined : replay}>
         {/* O canvas WebGL é criado no efeito de desenho, dentro deste contêiner. */}
         <div ref={glHostRef} aria-hidden />
         <canvas ref={canvasRef} className="absolute left-0 top-0" aria-label={`${title} em arte ASCII animada`} role="img" />
@@ -390,8 +396,8 @@ export const AsciiArtwork = ({ src, thumb, nav, title, credit, about, source }: 
       </div>
       <footer
         // Invisível durante a introdução: fora do Tab e do leitor de tela até aparecer.
-        inert={!done || aboutOpen}
-        className={`flex flex-col gap-3 px-4 pb-4 pt-2 transition-opacity duration-1000 sm:flex-row sm:items-center sm:justify-between sm:px-6 ${done ? "opacity-100" : "pointer-events-none opacity-0"}`}
+        inert={!(done || reduced) || aboutOpen}
+        className={`flex flex-col gap-3 px-4 pb-4 pt-2 transition-opacity duration-1000 sm:flex-row sm:items-center sm:justify-between sm:px-6 ${done || reduced ? "opacity-100" : "pointer-events-none opacity-0"}`}
       >
         <div className="min-w-0">
           <h1 className="font-display text-xl leading-tight text-gold-light sm:text-2xl">{title}</h1>
@@ -420,12 +426,14 @@ export const AsciiArtwork = ({ src, thumb, nav, title, credit, about, source }: 
               <span aria-hidden>✦</span> Sobre a obra
             </button>
           )}
-          <button onClick={replay} aria-label="Repetir o zoom" title="Repetir o zoom" className={ROUND_BTN}>
-            <svg viewBox="0 0 24 24" className={ICON} aria-hidden>
-              <path d="M3 12a9 9 0 1 0 3-6.7" />
-              <path d="M3 4v5h5" />
-            </svg>
-          </button>
+          {!reduced && (
+            <button onClick={replay} aria-label="Repetir o zoom" title="Repetir o zoom" className={ROUND_BTN}>
+              <svg viewBox="0 0 24 24" className={ICON} aria-hidden>
+                <path d="M3 12a9 9 0 1 0 3-6.7" />
+                <path d="M3 4v5h5" />
+              </svg>
+            </button>
+          )}
           {canFullscreen && (
             <button
               onClick={toggleFullscreen}

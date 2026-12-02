@@ -74,7 +74,7 @@ Arte ASCII colorida e animada: pinturas que se revelam com zoom, formas que se d
 <img src="docs/assets/f-07.svg" alt="Navegação entre obras: Na página de cada obra, as setas levam à anterior e à próxima. Há também botões para repetir o zoom e para tela cheia." width="49%" />
 <img src="docs/assets/f-08.svg" alt="Repetir a animação: Clique na tela ou no botão &quot;Repetir&quot; para rever o zoom ou o desenho do coração." width="49%" />
 <br />
-<img src="docs/assets/f-09.svg" alt="Movimento reduzido: Se o seu sistema pede menos animação, as obras aparecem já prontas, sem zoom nem desenho progressivo." width="49%" />
+<img src="docs/assets/f-09.svg" alt="Movimento reduzido: Se o seu sistema pede menos animação, as obras aparecem já prontas, sem zoom nem desenho progressivo, e o botão &quot;Repetir&quot; não aparece." width="49%" />
 
 </div>
 

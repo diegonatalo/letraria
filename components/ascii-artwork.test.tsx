@@ -86,4 +86,28 @@ describe("AsciiArtwork", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(canvas.parentElement).not.toHaveAttribute("inert");
   });
+  it("com movimento reduzido, o rodapé aparece de cara e um clique na obra não o esconde", async () => {
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: query.includes("reduce"),
+      media: query,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }));
+    render(<AsciiArtwork src="/obras/noite.jpg" title="A Noite Estrelada" credit="Van Gogh, 1889" />);
+    const footer = screen.getByRole("heading", { name: "A Noite Estrelada" }).closest("footer")!;
+    expect(footer).not.toHaveAttribute("inert");
+    // A obra já nasce completa: não há zoom para repetir.
+    expect(screen.queryByRole("button", { name: "Repetir o zoom", hidden: true })).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("img", { name: "A Noite Estrelada em arte ASCII animada" }));
+    expect(footer).not.toHaveAttribute("inert");
+    expect(footer).toHaveClass("opacity-100");
+  });
+
+  it("com animação, o rodapé fica inerte até o zoom terminar e tem o botão Repetir", () => {
+    render(<AsciiArtwork src="/obras/noite.jpg" title="A Noite Estrelada" credit="Van Gogh, 1889" />);
+    const footer = screen.getByRole("heading", { name: "A Noite Estrelada", hidden: true }).closest("footer")!;
+    expect(footer).toHaveAttribute("inert");
+    expect(screen.getByRole("button", { name: "Repetir o zoom", hidden: true })).toBeInTheDocument();
+  });
 });
