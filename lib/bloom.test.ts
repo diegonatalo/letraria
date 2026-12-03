@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { buildBloom, poseBloom, type BloomSpec, type PetalSpec } from "@/lib/bloom";
-import { PointBuffer, mulberry32 } from "@/lib/lily";
+import { PointBuffer } from "@/lib/lily";
+import { mulberry32 } from "@/lib/random";
 
 const petal = (az: number, over: Partial<PetalSpec> = {}): PetalSpec => ({
   az,

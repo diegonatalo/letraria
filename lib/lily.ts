@@ -1,5 +1,6 @@
 import { smoothstep, SWAY_AMP } from "./animation";
 import { clamp } from "./ascii";
+import { mulberry32 } from "./random";
 import type { RGB } from "@/types";
 
 type Palette = {
@@ -165,16 +166,6 @@ export class PointBuffer {
     this.b = new Uint8Array(cap);
     this.ch = new Uint8Array(cap);
   }
-}
-
-export function mulberry32(seed: number) {
-  let a = seed;
-  return () => {
-    a = (a + 0x6d2b79f5) | 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
 }
 
 const hash2 = (a: number, b: number) => {
