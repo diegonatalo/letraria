@@ -46,6 +46,7 @@ export const AsciiArtwork = ({ src, thumb, nav, title, credit, about, source }: 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const glHostRef = useRef<HTMLDivElement>(null);
   const imgRef = useRef<HTMLImageElement | null>(null);
+  const loadedSrcRef = useRef<string | null>(null);
   const startRef = useRef(0);
   const [ready, setReady] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);
@@ -89,14 +90,21 @@ export const AsciiArtwork = ({ src, thumb, nav, title, credit, about, source }: 
   }, []);
 
   // Carrega a pintura uma vez (de novo a cada "Tentar de novo").
+  // Com cacheComponents, voltar a uma tela escondida (React Activity) refaz os efeitos: se a pintura
+  // já carregou, ela não é baixada de novo e o relógio não volta a zero, então a obra reaparece
+  // como estava (no quadro final, se o zoom já tinha terminado) em vez de reiniciar o zoom com o rodapé à mostra.
   useEffect(() => {
+    if (imgRef.current && loadedSrcRef.current === src) return;
     let cancelled = false;
     const img = new Image();
     img.onload = () => {
       if (cancelled) return;
       imgRef.current = img;
+      loadedSrcRef.current = src;
       dimsRef.current = { w: img.naturalWidth, h: img.naturalHeight };
       startRef.current = performance.now();
+      // Imagem nova: a introdução recomeça do zero, e o rodapé volta a esperar o fim do zoom.
+      setDone(false);
       setReady(true);
     };
     img.onerror = () => {

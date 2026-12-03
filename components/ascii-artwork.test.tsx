@@ -1,5 +1,6 @@
 import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { Activity } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AsciiArtwork } from "@/components/ascii-artwork";
 
@@ -9,6 +10,8 @@ class FakeImage {
   onload: (() => void) | null = null;
   onerror: (() => void) | null = null;
   src = "";
+  naturalWidth = 4;
+  naturalHeight = 3;
   constructor() {
     FakeImage.made.push(this);
   }
@@ -109,5 +112,47 @@ describe("AsciiArtwork", () => {
     const footer = screen.getByRole("heading", { name: "A Noite Estrelada", hidden: true }).closest("footer")!;
     expect(footer).toHaveAttribute("inert");
     expect(screen.getByRole("button", { name: "Repetir o zoom", hidden: true })).toBeInTheDocument();
+  });
+
+  it("voltar a uma obra escondida (Activity) não baixa a pintura de novo nem reinicia o zoom", () => {
+    // O jsdom não tem canvas, WebGL nem os observers: um contexto 2D falso que aceita tudo, sem WebGL2,
+    // e um rAF que não roda o loop. O que importa aqui é o efeito de carga.
+    const ctx = new Proxy({} as Record<string | symbol, unknown>, {
+      get: (target, key) => {
+        if (key in target) return target[key];
+        if (key === "measureText") return () => ({ width: 6 });
+        if (key === "getImageData") return () => ({ data: new Uint8ClampedArray(48) });
+        return () => {};
+      },
+      set: (target, key, value) => {
+        target[key] = value;
+        return true;
+      },
+    });
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(((type: string) =>
+      type === "2d" ? ctx : null) as unknown as HTMLCanvasElement["getContext"]);
+    class NoopObserver {
+      observe() {}
+      disconnect() {}
+    }
+    vi.stubGlobal("IntersectionObserver", NoopObserver);
+    vi.stubGlobal("ResizeObserver", NoopObserver);
+    vi.stubGlobal("requestAnimationFrame", () => 1);
+    vi.stubGlobal("cancelAnimationFrame", () => {});
+    try {
+      const artwork = <AsciiArtwork src="/obras/noite.jpg" title="A Noite Estrelada" credit="Van Gogh, 1889" />;
+      const { rerender } = render(<Activity mode="visible">{artwork}</Activity>);
+      act(() => last().onload?.());
+      expect(FakeImage.made).toHaveLength(1);
+      expect(screen.queryByText("carregando a pintura…")).not.toBeInTheDocument();
+
+      rerender(<Activity mode="hidden">{artwork}</Activity>);
+      rerender(<Activity mode="visible">{artwork}</Activity>);
+      // Nenhum Image novo: o onload que zerava o relógio do zoom não roda de novo.
+      expect(FakeImage.made).toHaveLength(1);
+      expect(screen.queryByText("carregando a pintura…")).not.toBeInTheDocument();
+    } finally {
+      vi.restoreAllMocks();
+    }
   });
 });
