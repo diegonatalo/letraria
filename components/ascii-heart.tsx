@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "
 import { easeInOut } from "@/lib/animation";
 import { FONT, clamp } from "@/lib/ascii";
 import { insideHeart } from "@/lib/heart";
-import { mulberry32 } from "@/lib/lily";
+import { mulberry32 } from "@/lib/random";
 
 const WORDS = [
   "TE AMO",
