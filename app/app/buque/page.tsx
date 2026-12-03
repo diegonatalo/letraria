@@ -14,7 +14,7 @@ export const metadata = {
 
 export default function FlowerBouquet() {
   return (
-    <main className="relative h-dvh w-full overflow-hidden bg-[#050505]">
+    <main id="conteudo" className="relative h-dvh w-full overflow-hidden bg-[#050505]">
       <BackLink tone="rose" />
       <HydrangeaBouquet />
     </main>

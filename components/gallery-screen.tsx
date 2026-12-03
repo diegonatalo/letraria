@@ -114,7 +114,7 @@ export const GalleryScreen = () => {
   return (
     <div className="relative min-h-screen overflow-hidden">
       <AsciiRain className="pointer-events-none absolute inset-x-0 top-0 h-[28rem] w-full opacity-25 [mask-image:linear-gradient(to_bottom,black,transparent)]" />
-      <main className="relative z-10 mx-auto flex max-w-6xl flex-col px-5 py-12 sm:px-6">
+      <main id="conteudo" className="relative z-10 mx-auto flex max-w-6xl flex-col px-5 py-12 sm:px-6">
         <header className="mb-14 pt-4">
           <AsciiLogo />
           <p className="mt-6 font-display text-2xl text-slate-100 sm:text-3xl">Pinturas escritas com letras.</p>
