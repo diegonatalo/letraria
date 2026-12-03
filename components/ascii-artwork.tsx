@@ -15,6 +15,9 @@ const DELAY = 0.4; // segundos parado no zoom máximo, depois da introdução
 const DURATION = 7; // segundos até a obra completa
 const FRAME_X = 5; // espessura da moldura em células (as células são ~0,6x mais estreitas que altas)
 const FRAME_Y = 3;
+// Sem WebGL2, cada quadro do canvas 2D redesenha dezenas de milhares de glifos: terminado o zoom,
+// a ondulação e a cintilação seguem a ~15 fps em vez de 60.
+const FALLBACK_IDLE_MS = 66;
 
 const easeInOutSine = (t: number) => 0.5 - Math.cos(Math.PI * t) / 2; // senoidal: mais suave nas pontas e sem arrastar no começo
 
@@ -196,10 +199,16 @@ export const AsciiArtwork = ({ src, thumb, nav, title, credit, about, source }: 
       art?.layout({ width: W, height: H, dpr, originX: offX, originY: offY, cw, ch, cols, rows, fontPx });
     };
     let raf = 0;
+    let idleTimer = 0;
+    const stopLoop = () => {
+      cancelAnimationFrame(raf);
+      clearTimeout(idleTimer);
+      raf = 0;
+      idleTimer = 0;
+    };
     // Pausa com a aba oculta ou a obra fora da tela; ao voltar, o relógio segue de onde parou.
     const gate = createFrameGate((running, pausedMs) => {
-      cancelAnimationFrame(raf);
-      raf = 0;
+      stopLoop();
       if (!running) return;
       startRef.current += pausedMs;
       if (!reduced) raf = requestAnimationFrame(frame);
@@ -213,7 +222,7 @@ export const AsciiArtwork = ({ src, thumb, nav, title, credit, about, source }: 
     const ro = new ResizeObserver(() => {
       layout();
       if (reduced) {
-        cancelAnimationFrame(raf);
+        stopLoop();
         raf = requestAnimationFrame(frame);
       }
     });
@@ -363,11 +372,17 @@ export const AsciiArtwork = ({ src, thumb, nav, title, credit, about, source }: 
       }
       ctx.globalAlpha = 1;
       drawFrame(t, ip);
-      if (!reduced && gate.running) raf = requestAnimationFrame(frame);
+      if (reduced || !gate.running) return;
+      if (p < 1) raf = requestAnimationFrame(frame);
+      else
+        idleTimer = window.setTimeout(() => {
+          idleTimer = 0;
+          raf = requestAnimationFrame(frame);
+        }, FALLBACK_IDLE_MS);
     };
     raf = requestAnimationFrame(frame);
     return () => {
-      cancelAnimationFrame(raf);
+      stopLoop();
       ro.disconnect();
       io.disconnect();
       document.removeEventListener("visibilitychange", onVisibility);

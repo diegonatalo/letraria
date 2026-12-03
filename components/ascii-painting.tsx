@@ -102,13 +102,11 @@ export const AsciiPainting = ({ src, glyph = 8, tour, focus = WHOLE, aspect, cla
     };
 
     const tick = (now: number) => {
-      // Fora da tela o loop para de vez; o IntersectionObserver o retoma.
-      if (!visible) {
-        raf = 0;
-        return;
-      }
-      raf = requestAnimationFrame(tick);
-      if (!px) return;
+      raf = 0;
+      // Fora da tela o loop para de vez; o IntersectionObserver o retoma. Sem a pintura, espera o onload.
+      if (!visible || !px) return;
+      // Com movimento reduzido não há loop: cada quadro é desenhado sob demanda (carga, resize, volta à tela).
+      if (!reduce) raf = requestAnimationFrame(tick);
       if (tour) {
         if (reduce) {
           if (dirty) draw(WHOLE, 0);
@@ -130,6 +128,11 @@ export const AsciiPainting = ({ src, glyph = 8, tour, focus = WHOLE, aspect, cla
       dirty = false;
     };
 
+    /** Agenda um quadro se o canvas está visível e nenhum já está a caminho. */
+    const wake = () => {
+      if (visible && !raf) raf = requestAnimationFrame(tick);
+    };
+
     const onEnter = () => (hover = true);
     const onLeave = () => (hover = false);
     host.addEventListener("mouseenter", onEnter);
@@ -140,10 +143,13 @@ export const AsciiPainting = ({ src, glyph = 8, tour, focus = WHOLE, aspect, cla
     const io = new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting;
       dirty = true;
-      if (visible && !raf) raf = requestAnimationFrame(tick);
+      wake();
     });
     io.observe(canvas);
-    const ro = new ResizeObserver(() => (dirty = true));
+    const ro = new ResizeObserver(() => {
+      dirty = true;
+      wake();
+    });
     ro.observe(canvas);
 
     const img = new Image();
@@ -158,6 +164,7 @@ export const AsciiPainting = ({ src, glyph = 8, tour, focus = WHOLE, aspect, cla
       octx.drawImage(img, 0, 0);
       px = octx.getImageData(0, 0, iw, ih).data;
       dirty = true;
+      wake();
     };
     // Só baixa a imagem quando o quadro chega perto da tela; o que já está visível começa na hora.
     const loader = new IntersectionObserver(
@@ -169,7 +176,6 @@ export const AsciiPainting = ({ src, glyph = 8, tour, focus = WHOLE, aspect, cla
       { rootMargin: NEAR_SCREEN },
     );
     loader.observe(canvas);
-    raf = requestAnimationFrame(tick);
 
     return () => {
       cancelled = true;

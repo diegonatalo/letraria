@@ -19,6 +19,30 @@ class FakeImage {
 
 const last = () => FakeImage.made[FakeImage.made.length - 1];
 
+/** Contexto 2D falso que aceita tudo, sem WebGL2 (a obra cai no canvas 2D), e observers que não disparam. */
+const stubCanvas = () => {
+  const ctx = new Proxy({} as Record<string | symbol, unknown>, {
+    get: (target, key) => {
+      if (key in target) return target[key];
+      if (key === "measureText") return () => ({ width: 6 });
+      if (key === "getImageData") return () => ({ data: new Uint8ClampedArray(48) });
+      return () => {};
+    },
+    set: (target, key, value) => {
+      target[key] = value;
+      return true;
+    },
+  });
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(((type: string) =>
+    type === "2d" ? ctx : null) as unknown as HTMLCanvasElement["getContext"]);
+  class NoopObserver {
+    observe() {}
+    disconnect() {}
+  }
+  vi.stubGlobal("IntersectionObserver", NoopObserver);
+  vi.stubGlobal("ResizeObserver", NoopObserver);
+};
+
 describe("AsciiArtwork", () => {
   beforeEach(() => {
     FakeImage.made = [];
@@ -115,28 +139,9 @@ describe("AsciiArtwork", () => {
   });
 
   it("voltar a uma obra escondida (Activity) não baixa a pintura de novo nem reinicia o zoom", () => {
-    // O jsdom não tem canvas, WebGL nem os observers: um contexto 2D falso que aceita tudo, sem WebGL2,
-    // e um rAF que não roda o loop. O que importa aqui é o efeito de carga.
-    const ctx = new Proxy({} as Record<string | symbol, unknown>, {
-      get: (target, key) => {
-        if (key in target) return target[key];
-        if (key === "measureText") return () => ({ width: 6 });
-        if (key === "getImageData") return () => ({ data: new Uint8ClampedArray(48) });
-        return () => {};
-      },
-      set: (target, key, value) => {
-        target[key] = value;
-        return true;
-      },
-    });
-    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(((type: string) =>
-      type === "2d" ? ctx : null) as unknown as HTMLCanvasElement["getContext"]);
-    class NoopObserver {
-      observe() {}
-      disconnect() {}
-    }
-    vi.stubGlobal("IntersectionObserver", NoopObserver);
-    vi.stubGlobal("ResizeObserver", NoopObserver);
+    // O jsdom não tem canvas, WebGL nem os observers: um rAF que não roda o loop.
+    // O que importa aqui é o efeito de carga.
+    stubCanvas();
     vi.stubGlobal("requestAnimationFrame", () => 1);
     vi.stubGlobal("cancelAnimationFrame", () => {});
     try {
@@ -151,6 +156,32 @@ describe("AsciiArtwork", () => {
       // Nenhum Image novo: o onload que zerava o relógio do zoom não roda de novo.
       expect(FakeImage.made).toHaveLength(1);
       expect(screen.queryByText("carregando a pintura…")).not.toBeInTheDocument();
+    } finally {
+      vi.restoreAllMocks();
+    }
+  });
+
+  it("sem WebGL2, terminado o zoom o canvas 2D desacelera para ~15 fps", () => {
+    stubCanvas();
+    const frames: FrameRequestCallback[] = [];
+    vi.stubGlobal("requestAnimationFrame", (cb: FrameRequestCallback) => frames.push(cb));
+    vi.stubGlobal("cancelAnimationFrame", () => {});
+    const timeouts = vi.spyOn(window, "setTimeout");
+    try {
+      render(<AsciiArtwork src="/obras/noite.jpg" title="A Noite Estrelada" credit="Van Gogh, 1889" />);
+      act(() => last().onload?.());
+      const start = performance.now();
+      const step = (seconds: number) => act(() => frames.shift()!(start + seconds * 1000));
+
+      // Durante o zoom, um quadro por rAF.
+      step(1);
+      expect(frames).toHaveLength(1);
+      expect(timeouts).not.toHaveBeenCalledWith(expect.any(Function), 66);
+
+      // Obra completa: o próximo quadro espera o timer, não o rAF.
+      step(60);
+      expect(frames).toHaveLength(0);
+      expect(timeouts).toHaveBeenCalledWith(expect.any(Function), 66);
     } finally {
       vi.restoreAllMocks();
     }

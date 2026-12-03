@@ -10,6 +10,8 @@ class FakeImage {
   onload: (() => void) | null = null;
   onerror: (() => void) | null = null;
   src = "";
+  naturalWidth = 4;
+  naturalHeight = 3;
   constructor() {
     FakeImage.made.push(this);
   }
@@ -31,7 +33,7 @@ class FakeObserver {
   disconnect() {
     this.disconnected = true;
   }
-  /** Simula a chegada do elemento perto da tela. */
+  /** Simula a chegada do elemento perto da tela (ou dentro dela). */
   enter() {
     const entries = this.targets.map((target) => ({ target, isIntersecting: true }) as IntersectionObserverEntry);
     act(() => this.callback(entries, this as unknown as IntersectionObserver));
@@ -44,6 +46,26 @@ class FakeResizeObserver {
 }
 
 const loaders = () => FakeObserver.made.filter((o) => o.options?.rootMargin === NEAR_SCREEN);
+const viewports = () => FakeObserver.made.filter((o) => o.options?.rootMargin !== NEAR_SCREEN);
+
+/** Contexto 2D falso que aceita tudo e grava os textos desenhados. */
+const fakeCtx = () => {
+  const texts: string[] = [];
+  const ctx = new Proxy({} as Record<string | symbol, unknown>, {
+    get: (target, key) => {
+      if (key in target) return target[key];
+      if (key === "getImageData") return () => ({ data: new Uint8ClampedArray(48) });
+      if (key === "fillText") return (text: string) => texts.push(text);
+      return () => {};
+    },
+    set: (target, key, value) => {
+      target[key] = value;
+      return true;
+    },
+  });
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(ctx as unknown as CanvasRenderingContext2D);
+  return texts;
+};
 
 describe.each([
   ["AsciiPainting", () => <AsciiPainting src="/obras/o-grito-thumb.jpg" />],
@@ -79,5 +101,54 @@ describe.each([
     unmount();
     expect(loaders()[0].disconnected).toBe(true);
     expect(FakeImage.made[0].src).toBe("");
+  });
+});
+
+describe("AsciiPainting com movimento reduzido", () => {
+  const frames: FrameRequestCallback[] = [];
+
+  beforeEach(() => {
+    FakeImage.made = [];
+    FakeObserver.made = [];
+    frames.length = 0;
+    vi.stubGlobal("Image", FakeImage);
+    vi.stubGlobal("IntersectionObserver", FakeObserver);
+    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+    vi.stubGlobal("requestAnimationFrame", (cb: FrameRequestCallback) => frames.push(cb));
+    vi.stubGlobal("cancelAnimationFrame", () => {});
+    fakeCtx();
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  const run = () => act(() => frames.shift()!(performance.now()));
+
+  it.each([
+    ["sem visita", undefined],
+    ["com visita", [{ zoom: 2, x: 0.5, y: 0.5 }]],
+  ])("%s, desenha só sob demanda, sem loop de rAF", (_, tour) => {
+    vi.stubGlobal("matchMedia", () => ({ matches: true }));
+    render(<AsciiPainting src="/obras/o-grito-thumb.jpg" tour={tour} />);
+    viewports()[0].enter();
+    loaders()[0].enter();
+    act(() => FakeImage.made[0].onload?.());
+
+    // Um quadro para a pintura que chegou, e nenhum depois dele.
+    expect(frames).toHaveLength(1);
+    run();
+    expect(frames).toHaveLength(0);
+  });
+
+  it("com animação, o loop continua enquanto está visível", () => {
+    vi.stubGlobal("matchMedia", () => ({ matches: false }));
+    render(<AsciiPainting src="/obras/o-grito-thumb.jpg" tour={[{ zoom: 2, x: 0.5, y: 0.5 }]} />);
+    viewports()[0].enter();
+    loaders()[0].enter();
+    act(() => FakeImage.made[0].onload?.());
+    run();
+    run();
+    expect(frames).toHaveLength(1);
   });
 });
