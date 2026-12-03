@@ -15,10 +15,10 @@ const Plus = () => (
 
 /** Perguntas frequentes, com `<details>` nativo (abre e fecha pelo teclado). */
 export const FaqSection = () => (
-  <section id="perguntas" aria-labelledby="titulo-perguntas" className="mx-auto max-w-7xl scroll-mt-8 px-5 pt-24 sm:px-8 lg:px-12 lg:pt-40">
+  <section id="perguntas" aria-label="Antes de entrar." className="mx-auto max-w-7xl scroll-mt-8 px-5 pt-24 sm:px-8 lg:px-12 lg:pt-40">
     <div className="flex flex-wrap gap-x-24 gap-y-10">
       <div className="min-w-0 flex-[1_1_18rem]">
-        <SectionHeading id="titulo-perguntas" eyebrow="Perguntas" title="Antes de" accent="entrar." />
+        <SectionHeading eyebrow="Perguntas" title="Antes de" accent="entrar." />
       </div>
       <div className="min-w-0 flex-[2_1_32rem] border-t border-gold/25">
         {FAQ.map((item, i) => (

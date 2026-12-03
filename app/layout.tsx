@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Fraunces, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site";
+import { SkipLink } from "@/components/skip-link";
 
 const display = Fraunces({
   subsets: ["latin"],
@@ -35,7 +36,10 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="pt-BR" className={`${display.variable} ${mono.variable}`}>
-      <body>{children}</body>
+      <body>
+        <SkipLink className="sr-only rounded-full bg-gold px-4 py-2 text-sm font-semibold text-night focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50" />
+        {children}
+      </body>
     </html>
   );
 }

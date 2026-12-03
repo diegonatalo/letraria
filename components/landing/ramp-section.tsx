@@ -6,11 +6,10 @@ const SPOKEN = "ponto, vírgula, dois-pontos, ponto e vírgula, hífen, igual, m
 
 /** Faixa que mostra os 14 caracteres da rampa, do mais apagado ao mais forte. */
 export const RampSection = () => (
-  <section aria-labelledby="titulo-rampa" className="border-y border-gold/15 bg-panel">
+  <section aria-label={`${RAMP_SECTION.title} ${RAMP_SECTION.titleAccent}`} className="border-y border-gold/15 bg-panel">
     <div className="mx-auto max-w-7xl px-5 py-20 sm:px-8 lg:px-12 lg:py-36">
       <div className="flex flex-wrap items-end justify-between gap-x-16 gap-y-6">
         <h2
-          id="titulo-rampa"
           className="flex-[1_1_26rem] font-display text-[clamp(2.4rem,5vw,4.5rem)] leading-none font-light tracking-[-0.025em] text-paper"
         >
           {RAMP_SECTION.title}

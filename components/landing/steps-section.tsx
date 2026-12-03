@@ -5,8 +5,8 @@ const ROMAN = ["I.", "II.", "III."];
 
 /** "Como funciona": os três passos, numerados como salas de museu. */
 export const StepsSection = () => (
-  <section id="como-funciona" aria-labelledby="titulo-como" className="mx-auto max-w-7xl scroll-mt-8 px-5 pt-24 sm:px-8 lg:px-12 lg:pt-40">
-    <SectionHeading id="titulo-como" eyebrow="Como funciona" title="Três passos," accent="nenhum pincel." />
+  <section id="como-funciona" aria-label="Três passos, nenhum pincel." className="mx-auto max-w-7xl scroll-mt-8 px-5 pt-24 sm:px-8 lg:px-12 lg:pt-40">
+    <SectionHeading eyebrow="Como funciona" title="Três passos," accent="nenhum pincel." />
     <ol className="mt-12 flex flex-wrap gap-x-16 gap-y-12 lg:mt-20">
       {STEPS.map((step, i) => (
         <li key={step.title} className="flex min-w-0 flex-[1_1_17.5rem] flex-col gap-4 border-t border-gold/35 pt-7">

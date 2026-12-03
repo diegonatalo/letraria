@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { AsciiPainting } from "@/components/ascii-painting";
 import { Framed } from "@/components/landing/framed";
+import { InPageLink } from "@/components/skip-link";
 import { EYEBROW, RULE } from "@/components/landing/section-heading";
 import { RAMP } from "@/lib/ascii";
 import { HERO, HERO_PLACE, HERO_SLUG, HERO_TOUR, SHAPES, THUMB_ASPECT } from "@/lib/landing";
@@ -13,13 +14,12 @@ export const CTA_PRIMARY =
 export const Hero = () => {
   const work = getWork(HERO_SLUG)!;
   return (
-    <section aria-labelledby="titulo" className="mx-auto max-w-7xl px-5 pt-8 pb-20 sm:px-8 sm:pt-14 lg:px-12 lg:pb-36">
+    <section aria-label={`${HERO.title} ${HERO.titleAccent}`} className="mx-auto max-w-7xl px-5 pt-8 pb-20 sm:px-8 sm:pt-14 lg:px-12 lg:pb-36">
       <div className={`flex flex-wrap justify-between gap-4 border-b pb-4 text-stone ${RULE} ${EYEBROW}`}>
         <span>{HERO.eyebrow}</span>
         <span>{HERO.room}</span>
       </div>
       <h1
-        id="titulo"
         className="mt-8 font-display text-[clamp(3.4rem,10.2vw,10.25rem)] leading-[0.9] font-light tracking-[-0.035em] text-paper lg:mt-12"
       >
         {HERO.title}
@@ -34,9 +34,9 @@ export const Hero = () => {
             <Link href="/app" className={CTA_PRIMARY}>
               Abrir o app <span aria-hidden>→</span>
             </Link>
-            <a href="#como-funciona" className="inline-flex min-h-11 items-center border-b border-paper/35 font-mono text-sm text-paper transition hover:border-gold hover:text-gold-light">
+            <InPageLink href="#como-funciona" className="inline-flex min-h-11 items-center border-b border-paper/35 font-mono text-sm text-paper transition hover:border-gold hover:text-gold-light">
               Como funciona
-            </a>
+            </InPageLink>
           </div>
           <ul className={`flex flex-wrap gap-x-7 gap-y-2 border-t pt-5 font-mono text-xs tracking-wide text-stone ${RULE}`}>
             <li>

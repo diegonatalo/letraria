@@ -28,7 +28,7 @@ export default function NotFound() {
   return (
     <div className="relative grid min-h-screen place-items-center overflow-hidden px-5">
       <AsciiRain className="pointer-events-none absolute inset-0 h-full w-full opacity-25" />
-      <main className="relative z-10 flex flex-col items-center text-center">
+      <main id="conteudo" className="relative z-10 flex flex-col items-center text-center">
         <h1 aria-label="404" className="m-0">
           <pre
             aria-hidden

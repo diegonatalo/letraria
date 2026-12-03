@@ -35,7 +35,7 @@ export default async function WorkPage({ params }: { params: Promise<{ slug: str
   const next = WORKS[(i + 1) % WORKS.length];
 
   return (
-    <main className="relative h-dvh w-full overflow-hidden">
+    <main id="conteudo" className="relative h-dvh w-full overflow-hidden">
       <BackLink />
       <AsciiArtwork
         key={work.slug}
