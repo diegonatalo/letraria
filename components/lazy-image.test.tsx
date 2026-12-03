@@ -149,7 +149,7 @@ describe("AsciiPainting com movimento reduzido", () => {
 
   it.each([
     ["sem visita", undefined],
-    ["com visita", [{ zoom: 2, x: 0.5, y: 0.5 }]],
+    ["com visita", [{ x: 0.5, y: 0.5 }]],
   ])("%s, desenha só sob demanda, sem loop de rAF", (_, tour) => {
     vi.stubGlobal("matchMedia", () => ({ matches: true }));
     render(<AsciiPainting src="/obras/o-grito-thumb.jpg" tour={tour} />);
@@ -165,7 +165,7 @@ describe("AsciiPainting com movimento reduzido", () => {
 
   it("com animação, o loop continua enquanto está visível", () => {
     vi.stubGlobal("matchMedia", () => ({ matches: false }));
-    render(<AsciiPainting src="/obras/o-grito-thumb.jpg" tour={[{ zoom: 2, x: 0.5, y: 0.5 }]} />);
+    render(<AsciiPainting src="/obras/o-grito-thumb.jpg" tour={[{ x: 0.5, y: 0.5 }]} />);
     viewports()[0].enter();
     loaders()[0].enter();
     act(() => FakeImage.made[0].onload?.());
