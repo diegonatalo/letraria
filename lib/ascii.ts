@@ -8,5 +8,20 @@ export const NEAR_SCREEN = "300px";
 
 export const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 
+/** Aviso desenhado no lugar da pintura quando a imagem não carrega. */
+export const IMAGE_FAILED = "imagem indisponível";
+
+/** Pinta o fundo e o aviso de imagem indisponível no meio de uma área W×H (em px de CSS). */
+export const drawImageFailed = (ctx: CanvasRenderingContext2D, W: number, H: number, family: string, background: string) => {
+  ctx.fillStyle = background;
+  ctx.fillRect(0, 0, W, H);
+  ctx.font = `${clamp(Math.round(W / 22), 10, 14)}px ${family}`;
+  ctx.fillStyle = "#94a3b8";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(IMAGE_FAILED, W / 2, H / 2);
+  ctx.textAlign = "start";
+};
+
 /** Brilho (0..1) -> caractere da rampa. */
 export const charFor = (lum: number) => RAMP[Math.min(RAMP.length - 1, Math.max(0, Math.floor(lum * RAMP.length)))];

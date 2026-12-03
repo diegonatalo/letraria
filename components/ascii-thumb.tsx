@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { FONT, NEAR_SCREEN, RAMP, clamp } from "@/lib/ascii";
+import { FONT, NEAR_SCREEN, RAMP, clamp, drawImageFailed } from "@/lib/ascii";
 
 const COLS = 72;
+const BG = "#02040a";
 
 /** Miniatura em ASCII: desenha a pintura uma vez e, com o mouse em cima do cartão, faz ela cintilar. */
 export const AsciiThumb = ({ src }: { src: string }) => {
@@ -49,7 +50,7 @@ export const AsciiThumb = ({ src }: { src: string }) => {
 
       const render = (t: number, live: boolean) => {
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        ctx.fillStyle = "#02040a";
+        ctx.fillStyle = BG;
         ctx.fillRect(0, 0, W, H);
         ctx.font = `bold ${fontPx}px ${FONT}`;
         ctx.textBaseline = "top";
@@ -134,6 +135,24 @@ export const AsciiThumb = ({ src }: { src: string }) => {
         host.removeEventListener("blur", stop);
       };
     };
+    // A imagem não carregou: um aviso parado no lugar da pintura (o título do cartão segue ao lado).
+    img.onerror = () => {
+      if (cancelled) return;
+      const paint = () => {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const W = box.clientWidth;
+        const H = box.clientHeight;
+        canvas.width = Math.round(W * dpr);
+        canvas.height = Math.round(H * dpr);
+        canvas.style.width = `${W}px`;
+        canvas.style.height = `${H}px`;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        drawImageFailed(ctx, W, H, FONT, BG);
+      };
+      paint();
+      ro = new ResizeObserver(paint);
+      ro.observe(box);
+    };
     let cleanup = () => {};
     // Só baixa a imagem quando o cartão chega perto da tela.
     const loader = new IntersectionObserver(
@@ -148,6 +167,7 @@ export const AsciiThumb = ({ src }: { src: string }) => {
 
     return () => {
       cancelled = true;
+      img.onload = img.onerror = null;
       cancelAnimationFrame(raf);
       loader.disconnect();
       ro?.disconnect();
