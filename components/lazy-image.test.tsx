@@ -2,7 +2,7 @@ import { act, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AsciiPainting } from "@/components/ascii-painting";
 import { AsciiThumb } from "@/components/ascii-thumb";
-import { NEAR_SCREEN } from "@/lib/ascii";
+import { IMAGE_FAILED, NEAR_SCREEN } from "@/lib/ascii";
 
 // O jsdom não baixa imagens nem tem IntersectionObserver: os dois são simulados.
 class FakeImage {
@@ -94,6 +94,28 @@ describe.each([
     loader.enter();
     expect(FakeImage.made[0].src).toBe("/obras/o-grito-thumb.jpg");
     expect(loader.disconnected).toBe(true);
+  });
+
+  it("se a imagem falha, desenha o aviso no lugar da pintura", () => {
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(220);
+    vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(160);
+    const frames: FrameRequestCallback[] = [];
+    vi.stubGlobal("requestAnimationFrame", (cb: FrameRequestCallback) => frames.push(cb));
+    const texts = fakeCtx();
+    render(ui());
+    viewports()[0]?.enter();
+    loaders()[0].enter();
+    act(() => FakeImage.made[0].onerror?.());
+    while (frames.length) frames.shift()!(0);
+    expect(texts).toEqual([IMAGE_FAILED]);
+  });
+
+  it("descarta os callbacks da imagem ao sair da página", () => {
+    const { unmount } = render(ui());
+    loaders()[0].enter();
+    unmount();
+    expect(FakeImage.made[0].onload).toBeNull();
+    expect(FakeImage.made[0].onerror).toBeNull();
   });
 
   it("para de observar ao sair da página antes de carregar", () => {

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { FONT, NEAR_SCREEN, RAMP, clamp } from "@/lib/ascii";
+import { FONT, NEAR_SCREEN, RAMP, clamp, drawImageFailed } from "@/lib/ascii";
 import { type Frame, type Point, luminance, tourFrame, viewFor } from "@/lib/painting";
 
 type Props = {
@@ -53,12 +53,13 @@ export const AsciiPainting = ({ src, glyph = 8, tour, focus = WHOLE, aspect, cla
     let dirty = true;
     let t0 = 0;
     let cancelled = false;
+    let failed = false;
 
-    const draw = (frame: Frame, twinkle: number) => {
-      if (!px) return;
+    /** Ajusta o buffer ao tamanho do canvas e devolve a área em px de CSS (null se ainda não tem tamanho). */
+    const fit = () => {
       const W = canvas.clientWidth;
       const H = canvas.clientHeight;
-      if (!W || !H) return;
+      if (!W || !H) return null;
       const dpr = Math.min(2, window.devicePixelRatio || 1);
       const bw = Math.round(W * dpr);
       const bh = Math.round(H * dpr);
@@ -67,6 +68,14 @@ export const AsciiPainting = ({ src, glyph = 8, tour, focus = WHOLE, aspect, cla
         canvas.height = bh;
       }
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { W, H };
+    };
+
+    const draw = (frame: Frame, twinkle: number) => {
+      if (!px) return;
+      const size = fit();
+      if (!size) return;
+      const { W, H } = size;
       ctx.fillStyle = BG;
       ctx.fillRect(0, 0, W, H);
       const cw = glyph * 0.62;
@@ -104,7 +113,15 @@ export const AsciiPainting = ({ src, glyph = 8, tour, focus = WHOLE, aspect, cla
     const tick = (now: number) => {
       raf = 0;
       // Fora da tela o loop para de vez; o IntersectionObserver o retoma. Sem a pintura, espera o onload.
-      if (!visible || !px) return;
+      if (!visible) return;
+      // A imagem não carregou: um aviso parado no lugar da pintura, em vez do fundo vazio.
+      if (failed) {
+        const size = dirty && fit();
+        if (size) drawImageFailed(ctx, size.W, size.H, family, BG);
+        dirty = false;
+        return;
+      }
+      if (!px) return;
       // Com movimento reduzido não há loop: cada quadro é desenhado sob demanda (carga, resize, volta à tela).
       if (!reduce) raf = requestAnimationFrame(tick);
       if (tour) {
@@ -166,6 +183,12 @@ export const AsciiPainting = ({ src, glyph = 8, tour, focus = WHOLE, aspect, cla
       dirty = true;
       wake();
     };
+    img.onerror = () => {
+      if (cancelled) return;
+      failed = true;
+      dirty = true;
+      wake();
+    };
     // Só baixa a imagem quando o quadro chega perto da tela; o que já está visível começa na hora.
     const loader = new IntersectionObserver(
       ([entry]) => {
@@ -179,6 +202,7 @@ export const AsciiPainting = ({ src, glyph = 8, tour, focus = WHOLE, aspect, cla
 
     return () => {
       cancelled = true;
+      img.onload = img.onerror = null;
       cancelAnimationFrame(raf);
       io.disconnect();
       loader.disconnect();
