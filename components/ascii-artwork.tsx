@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { AboutSheet } from "@/components/about-sheet";
+import { BackLink } from "@/components/back-link";
 import { FONT, RAMP, clamp } from "@/lib/ascii";
 import { createFrameGate } from "@/lib/frame-gate";
 import { createGlArt } from "@/lib/gl-art";
@@ -394,7 +395,9 @@ export const AsciiArtwork = ({ src, thumb, nav, title, credit, about, source }: 
   }, [ready, useGl]);
   return (
     <div className="relative flex h-full w-full flex-col">
-      {/* Com o painel "Sobre" aberto, o resto fica inerte: nem o Tab nem o cursor do leitor de tela saem dele. */}
+      {/* Com o painel "Sobre" aberto, o resto fica inerte (o "← Galeria", a obra e o rodapé):
+          nem o Tab nem o cursor do leitor de tela saem dele. */}
+      <BackLink inert={aboutOpen} />
       <div ref={boxRef} inert={aboutOpen} className="relative min-h-0 flex-1" onClick={reduced ? undefined : replay}>
         {/* O canvas WebGL é criado no efeito de desenho, dentro deste contêiner. */}
         <div ref={glHostRef} aria-hidden />

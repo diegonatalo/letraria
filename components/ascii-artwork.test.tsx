@@ -98,20 +98,25 @@ describe("AsciiArtwork", () => {
     }
   });
 
-  it("com o painel Sobre aberto, a área da obra fica inerte", async () => {
+  it("com o painel Sobre aberto, a área da obra e o link da galeria ficam inertes", async () => {
     const user = userEvent.setup();
     render(<AsciiArtwork src="/obras/noite.jpg" title="A Noite Estrelada" credit="Van Gogh, 1889" about={["Contexto."]} />);
     const canvas = screen.getByRole("img", { name: "A Noite Estrelada em arte ASCII animada" });
+    const back = screen.getByRole("link", { name: /Galeria/ });
+    expect(back).toHaveAttribute("href", "/app");
     expect(canvas.parentElement).not.toHaveAttribute("inert");
+    expect(back).not.toHaveAttribute("inert");
 
     // O jsdom não aplica o inert, então dá para clicar no botão antes de a introdução terminar.
     await user.click(screen.getByRole("button", { name: /Sobre a obra/, hidden: true }));
     expect(screen.getByRole("dialog", { name: "Sobre A Noite Estrelada" })).toBeInTheDocument();
     expect(canvas.parentElement).toHaveAttribute("inert");
+    expect(back).toHaveAttribute("inert");
 
     await user.keyboard("{Escape}");
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(canvas.parentElement).not.toHaveAttribute("inert");
+    expect(back).not.toHaveAttribute("inert");
   });
   it("com movimento reduzido, o rodapé aparece de cara e um clique na obra não o esconde", async () => {
     vi.stubGlobal("matchMedia", (query: string) => ({

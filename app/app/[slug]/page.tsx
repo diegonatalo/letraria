@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { AsciiArtwork } from "@/components/ascii-artwork";
-import { BackLink } from "@/components/back-link";
 import { WORKS, getWork, workImage, workThumb } from "@/lib/works";
 
 // A obra lê `params` fora de <Suspense>: sem isto, o Next acusa na navegação que a rota
@@ -36,7 +35,6 @@ export default async function WorkPage({ params }: { params: Promise<{ slug: str
 
   return (
     <main id="conteudo" className="relative h-dvh w-full overflow-hidden">
-      <BackLink />
       <AsciiArtwork
         key={work.slug}
         src={workImage(work)}
