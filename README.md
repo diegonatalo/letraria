@@ -62,14 +62,14 @@ Arte ASCII colorida e animada: pinturas que se revelam com zoom, formas que se d
 
 <div align="center">
 
-<img src="docs/assets/f-01.svg" alt="Galeria: A página inicial reúne as obras em cartões com miniaturas em ASCII, que cintilam ao passar o mouse. Clique em um para abrir a animação em tela cheia." width="49%" />
+<img src="docs/assets/f-01.svg" alt="Galeria: A galeria (/app) reúne as obras em cartões com miniaturas em ASCII, que cintilam ao passar o mouse. Clique em um para abrir a animação em tela cheia." width="49%" />
 <img src="docs/assets/f-02.svg" alt="Onze obras clássicas: A Noite Estrelada, Os Girassóis, O Beijo, A Grande Onda de Kanagawa, Moça com Brinco de Pérola, O Grito, Mona Lisa, O Nascimento de Vênus, Impressão, nascer do sol, A Criação de Adão e O Caminhante sobre o Mar de Névoa viram texto colorido, com moldura dourada também em ASCII. O zoom começa no centro e se afasta até mostrar a obra inteira." width="49%" />
 <br />
 <img src="docs/assets/f-03.svg" alt="Sobre a obra: Quando o zoom termina, o botão &quot;Sobre a obra&quot; abre um painel com três partes: o contexto em que a obra foi feita, a mensagem que ela passa e uma curiosidade. Fecha com o ✕, clicando fora ou com Esc. O painel traz também o link do arquivo de origem na Wikimedia Commons." width="49%" />
 <img src="docs/assets/f-04.svg" alt="Coração de palavras: Um contorno de coração se desenha de baixo para cima, com uma ponta de brilho, e depois se preenche a partir do centro com &quot;TE AMO&quot;, &quot;CARINHO&quot;, &quot;ABRAÇO&quot; e outras palavras. O miolo é bordô e a borda rosa-clara. Pronto, o coração pulsa e as letras se afastam um pouco do centro a cada batimento." width="49%" />
 <br />
-<img src="docs/assets/f-05.svg" alt="Buquê de lírios: Em /lirios, oito lírios (vermelho, rosa, dourado, creme e vinho) são gerados como nuvem de pontos 3D e desenhados em letras coloridas. Os talos crescem de baixo para cima, os botões se abrem um a um e depois o buquê balança. O mouse (ou o toque) afasta as letras num raio de 80 px e elas voltam com mola." width="49%" />
-<img src="docs/assets/f-06.svg" alt="Buquê de flores: Em /buque, uma hortênsia azul, um girassol, uma rosa vermelha, uma tulipa roxa e um lírio branco, dispostos numa cúpula, com margaridas coloridas e pequenas de talos curtos agrupadas no meio do buquê, entre as flores grandes, e folhas largas e serrilhadas. Mesma animação dos lírios, mas sem o efeito do mouse; as flores se abrem uma a uma." width="49%" />
+<img src="docs/assets/f-05.svg" alt="Buquê de lírios: Em /app/lirios, oito lírios (vermelho, rosa, dourado, creme e vinho) são gerados como nuvem de pontos 3D e desenhados em letras coloridas. Os talos crescem de baixo para cima, os botões se abrem um a um e depois o buquê balança. O mouse (ou o toque) afasta as letras num raio de 80 px e elas voltam com mola." width="49%" />
+<img src="docs/assets/f-06.svg" alt="Buquê de flores: Em /app/buque, uma hortênsia azul, um girassol, uma rosa vermelha, uma tulipa roxa e um lírio branco, dispostos numa cúpula, com margaridas coloridas e pequenas de talos curtos agrupadas no meio do buquê, entre as flores grandes, e folhas largas e serrilhadas. Mesma animação dos lírios, mas sem o efeito do mouse; as flores se abrem uma a uma." width="49%" />
 <br />
 <img src="docs/assets/f-07.svg" alt="Navegação entre obras: Na página de cada obra, as setas levam à anterior e à próxima. Há também botões para repetir o zoom e para tela cheia." width="49%" />
 <img src="docs/assets/f-08.svg" alt="Repetir a animação: Clique na tela ou no botão &quot;Repetir&quot; para rever o zoom ou o desenho do coração." width="49%" />
@@ -114,6 +114,7 @@ pnpm dev     # http://localhost:3000
 | `pnpm dev` | Servidor de desenvolvimento |
 | `pnpm build` | Gera o build de produção |
 | `pnpm start` | Serve o build de produção |
+| `pnpm lint` | Roda o ESLint |
 
 ### 🧪 Testes
 
@@ -121,9 +122,9 @@ pnpm dev     # http://localhost:3000
 pnpm test
 ```
 
-Usa [Vitest](https://vitest.dev). Os testes cobrem a lógica pura de `lib/`: easings e linha do tempo da animação, escolha do caractere pelo brilho, o gerador pseudoaleatório, o buffer de pontos, os buquês e a lista de obras. O canvas e o WebGL ainda não têm testes.
+Usa [Vitest](https://vitest.dev). Os testes cobrem a lógica pura de `lib/` (easings e linha do tempo da animação, escolha do caractere pelo brilho, o gerador pseudoaleatório, o buffer de pontos, os buquês, a lista de obras e os redirecionamentos) e os componentes com Testing Library: carregamento e erro da imagem, tela cheia, painel "Sobre a obra", movimento reduzido e a pausa da chuva de letras. O desenho em si, no canvas e no WebGL, não é testado (o jsdom não tem canvas).
 
-Para reexecutar ao salvar: `pnpm test:watch`.
+Para reexecutar ao salvar: `pnpm test:watch`. Com cobertura: `pnpm test:coverage`.
 
 <br />
 
@@ -145,6 +146,10 @@ app/
 ├── robots.ts               /robots.txt
 └── sitemap.ts              /sitemap.xml
 components/
+├── landing/                 seções da landing (/)
+├── gallery-screen.tsx       galeria com os cartões das obras e das formas
+├── about-sheet.tsx          painel "Sobre a obra"
+├── bouquet-canvas.tsx       canvas dos buquês de lírios e de flores
 ├── ascii-artwork.tsx        renderizador de qualquer pintura, com zoom, moldura e painel "Sobre a obra"
 ├── ascii-heart.tsx          contorno e preenchimento do coração
 ├── ascii-thumb.tsx          miniatura em ASCII dos cartões da galeria
@@ -154,6 +159,10 @@ components/
 lib/
 ├── ascii.ts                escala de caracteres e fonte compartilhadas
 ├── gl-art.ts                renderizador WebGL2 da pintura (shader + atlas de glifos)
+├── heart.ts                curva do coração
+├── lily.ts, bloom.ts, …    nuvens de pontos 3D das flores dos buquês
+├── random.ts               gerador pseudoaleatório com semente (mulberry32)
+├── site.ts                 endereço público, nome e descrição do site
 └── works.ts                lista das obras (título, artista, ano, fonte e textos do painel "Sobre a obra")
 public/obras/               imagens reduzidas e miniaturas das obras
 docs/img/
@@ -191,17 +200,17 @@ A página, a galeria, o painel "Sobre a obra", os metadados e o sitemap saem des
 
 ### 🌐 Deploy
 
-O projeto foi pensado para a [Vercel](https://vercel.com) e não precisa de configuração extra nem de variáveis de ambiente.
+O projeto foi pensado para a [Vercel](https://vercel.com) e não precisa de variáveis de ambiente. O `vercel.json` só limita o deploy automático à `main`; os PRs passam pelo CI (lint, testes e build) no GitHub Actions.
 
 > [!NOTE]
-> O domínio `https://letraria.vercel.app` está escrito em `app/layout.tsx` (`metadataBase`), em `app/sitemap.ts` e em `app/robots.ts`. Ao mudar de domínio, troque nos três lugares, senão o Open Graph, o sitemap e o canonical continuam apontando para o endereço antigo.
+> O domínio padrão `https://letraria.vercel.app` fica em `lib/site.ts`. Ao mudar de domínio, defina `NEXT_PUBLIC_SITE_URL` antes do build, senão o Open Graph, o sitemap e o canonical continuam apontando para o endereço antigo.
 
 ### 🧭 Próximos passos
 
 - [ ] Mais obras e formas na galeria.
 - [ ] Gerar um `favicon.ico` para leitores antigos (hoje só existe o SVG).
 - [ ] Testar o desempenho em celulares mais simples (o zoom agora roda na GPU, mas só foi medido em um computador).
-- [ ] Testes do canvas e do WebGL (hoje os testes cobrem só a lógica de `lib/`).
+- [ ] Testes do desenho no canvas e no WebGL (hoje os componentes são testados no jsdom, sem desenhar).
 
 ### 📄 Créditos e licença
 

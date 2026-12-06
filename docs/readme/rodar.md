@@ -12,3 +12,4 @@ pnpm dev     # http://localhost:3000
 | `pnpm dev` | Servidor de desenvolvimento |
 | `pnpm build` | Gera o build de produção |
 | `pnpm start` | Serve o build de produção |
+| `pnpm lint` | Roda o ESLint |

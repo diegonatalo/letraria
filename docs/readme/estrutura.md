@@ -10,6 +10,10 @@ app/
 ├── robots.ts               /robots.txt
 └── sitemap.ts              /sitemap.xml
 components/
+├── landing/                 seções da landing (/)
+├── gallery-screen.tsx       galeria com os cartões das obras e das formas
+├── about-sheet.tsx          painel "Sobre a obra"
+├── bouquet-canvas.tsx       canvas dos buquês de lírios e de flores
 ├── ascii-artwork.tsx        renderizador de qualquer pintura, com zoom, moldura e painel "Sobre a obra"
 ├── ascii-heart.tsx          contorno e preenchimento do coração
 ├── ascii-thumb.tsx          miniatura em ASCII dos cartões da galeria
@@ -19,6 +23,10 @@ components/
 lib/
 ├── ascii.ts                escala de caracteres e fonte compartilhadas
 ├── gl-art.ts                renderizador WebGL2 da pintura (shader + atlas de glifos)
+├── heart.ts                curva do coração
+├── lily.ts, bloom.ts, …    nuvens de pontos 3D das flores dos buquês
+├── random.ts               gerador pseudoaleatório com semente (mulberry32)
+├── site.ts                 endereço público, nome e descrição do site
 └── works.ts                lista das obras (título, artista, ano, fonte e textos do painel "Sobre a obra")
 public/obras/               imagens reduzidas e miniaturas das obras
 docs/img/
