@@ -57,7 +57,7 @@
   "features": [
     {
       "title": "Galeria",
-      "desc": "A página inicial reúne as obras em cartões com miniaturas em ASCII, que cintilam ao passar o mouse. Clique em um para abrir a animação em tela cheia."
+      "desc": "A galeria (`/app`) reúne as obras em cartões com miniaturas em ASCII, que cintilam ao passar o mouse. Clique em um para abrir a animação em tela cheia."
     },
     {
       "title": "Onze obras clássicas",
@@ -73,11 +73,11 @@
     },
     {
       "title": "Buquê de lírios",
-      "desc": "Em `/lirios`, oito lírios (vermelho, rosa, dourado, creme e vinho) são gerados como nuvem de pontos 3D e desenhados em letras coloridas. Os talos crescem de baixo para cima, os botões se abrem um a um e depois o buquê balança. O mouse (ou o toque) afasta as letras num raio de 80 px e elas voltam com mola."
+      "desc": "Em `/app/lirios`, oito lírios (vermelho, rosa, dourado, creme e vinho) são gerados como nuvem de pontos 3D e desenhados em letras coloridas. Os talos crescem de baixo para cima, os botões se abrem um a um e depois o buquê balança. O mouse (ou o toque) afasta as letras num raio de 80 px e elas voltam com mola."
     },
     {
       "title": "Buquê de flores",
-      "desc": "Em `/buque`, uma hortênsia azul, um girassol, uma rosa vermelha, uma tulipa roxa e um lírio branco, dispostos numa cúpula, com margaridas coloridas e pequenas de talos curtos agrupadas no meio do buquê, entre as flores grandes, e folhas largas e serrilhadas. Mesma animação dos lírios, mas sem o efeito do mouse; as flores se abrem uma a uma."
+      "desc": "Em `/app/buque`, uma hortênsia azul, um girassol, uma rosa vermelha, uma tulipa roxa e um lírio branco, dispostos numa cúpula, com margaridas coloridas e pequenas de talos curtos agrupadas no meio do buquê, entre as flores grandes, e folhas largas e serrilhadas. Mesma animação dos lírios, mas sem o efeito do mouse; as flores se abrem uma a uma."
     },
     {
       "title": "Navegação entre obras",
