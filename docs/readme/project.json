@@ -57,44 +57,54 @@
   "features": [
     {
       "title": "Galeria",
-      "desc": "A galeria (`/app`) reúne as obras em cartões com miniaturas em ASCII, que cintilam ao passar o mouse. Clique em um para abrir a animação em tela cheia."
+      "desc": "A galeria (`/app`) reúne as obras em cartões com miniaturas em ASCII, que cintilam ao passar o mouse; um clique abre a animação."
     },
     {
       "title": "Onze obras clássicas",
-      "desc": "*A Noite Estrelada*, *Os Girassóis*, *O Beijo*, *A Grande Onda de Kanagawa*, *Moça com Brinco de Pérola*, *O Grito*, *Mona Lisa*, *O Nascimento de Vênus*, *Impressão, nascer do sol*, *A Criação de Adão* e *O Caminhante sobre o Mar de Névoa* viram texto colorido, com moldura dourada também em ASCII. O zoom começa no centro e se afasta até mostrar a obra inteira."
+      "desc": "Pinturas famosas viram texto colorido, com moldura dourada em ASCII. O zoom começa no centro e se afasta até mostrar a obra inteira."
     },
     {
       "title": "Sobre a obra",
-      "desc": "Quando o zoom termina, o botão \"Sobre a obra\" abre um painel com três partes: o contexto em que a obra foi feita, a mensagem que ela passa e uma curiosidade. Fecha com o ✕, clicando fora ou com Esc. O painel traz também o link do arquivo de origem na Wikimedia Commons."
+      "desc": "Ao fim do zoom, um painel traz o contexto, a mensagem e uma curiosidade da obra, com o link do arquivo na Wikimedia Commons."
     },
     {
       "title": "Coração de palavras",
-      "desc": "Um contorno de coração se desenha de baixo para cima, com uma ponta de brilho, e depois se preenche a partir do centro com \"TE AMO\", \"CARINHO\", \"ABRAÇO\" e outras palavras. O miolo é bordô e a borda rosa-clara. Pronto, o coração pulsa e as letras se afastam um pouco do centro a cada batimento."
+      "desc": "Um contorno de coração se desenha e se preenche com \"TE AMO\", \"CARINHO\", \"ABRAÇO\" e outras palavras; pronto, ele pulsa."
     },
     {
       "title": "Buquê de lírios",
-      "desc": "Em `/app/lirios`, oito lírios (vermelho, rosa, dourado, creme e vinho) são gerados como nuvem de pontos 3D e desenhados em letras coloridas. Os talos crescem de baixo para cima, os botões se abrem um a um e depois o buquê balança. O mouse (ou o toque) afasta as letras num raio de 80 px e elas voltam com mola."
+      "desc": "Em `/app/lirios`, oito lírios em 3D crescem, se abrem um a um e balançam; o mouse ou o toque afasta as letras, que voltam com mola."
     },
     {
       "title": "Buquê de flores",
-      "desc": "Em `/app/buque`, uma hortênsia azul, um girassol, uma rosa vermelha, uma tulipa roxa e um lírio branco, dispostos numa cúpula, com margaridas coloridas e pequenas de talos curtos agrupadas no meio do buquê, entre as flores grandes, e folhas largas e serrilhadas. Mesma animação dos lírios, mas sem o efeito do mouse; as flores se abrem uma a uma."
+      "desc": "Em `/app/buque`, cinco flores grandes se abrem uma a uma entre margaridas e folhas, com a animação dos lírios, mas sem o efeito do mouse."
     },
     {
       "title": "Navegação entre obras",
-      "desc": "Na página de cada obra, as setas levam à anterior e à próxima. Há também botões para repetir o zoom e para tela cheia."
-    },
-    {
-      "title": "Repetir a animação",
-      "desc": "Clique na tela ou no botão \"Repetir\" para rever o zoom ou o desenho do coração."
-    },
-    {
-      "title": "Movimento reduzido",
-      "desc": "Se o seu sistema pede menos animação, as obras aparecem já prontas, sem zoom nem desenho progressivo, e o botão \"Repetir\" não aparece."
+      "desc": "Setas levam à obra anterior e à próxima, com botões de tela cheia e \"Repetir\"; clicar na tela também revê o zoom ou o coração."
     }
   ],
   "credits": [
     "Obras em domínio público, em versões reduzidas da [Wikimedia Commons](https://commons.wikimedia.org). O link de cada arquivo de origem está em `lib/works.ts`.\n  *A Noite Estrelada* e *Os Girassóis* (Van Gogh), *O Beijo* (Klimt), *A Grande Onda de Kanagawa* (Hokusai), *Moça com Brinco de Pérola* (Vermeer), *O Grito* (Munch), *Mona Lisa* (Leonardo da Vinci), *O Nascimento de Vênus* (Botticelli), *Impressão, nascer do sol* (Monet), *A Criação de Adão* (Michelangelo) e *O Caminhante sobre o Mar de Névoa* (Friedrich).",
     "O código foi escrito com apoio do Claude Code."
   ],
-  "footer": "Feito com 💛 para quem gosta de ver arte sendo escrita."
+  "footer": "Feito com 💛 para quem gosta de ver arte sendo escrita.",
+  "highlights": [
+    {
+      "title": "Sem biblioteca de gráficos",
+      "desc": "A pintura é desenhada na GPU com WebGL2 puro, o que mantém o zoom fluido; sem WebGL2, cai para o canvas 2D."
+    },
+    {
+      "title": "Respeita o movimento reduzido",
+      "desc": "Com `prefers-reduced-motion`, as obras aparecem prontas, sem zoom nem desenho progressivo."
+    },
+    {
+      "title": "Onze obras em domínio público",
+      "desc": "Com contexto, mensagem e curiosidade, e a fonte de cada arquivo em `lib/works.ts`."
+    },
+    {
+      "title": "Testado a cada PR",
+      "desc": "Vitest e Testing Library; lint, testes e build no GitHub Actions."
+    }
+  ]
 }
