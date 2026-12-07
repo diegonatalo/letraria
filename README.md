@@ -134,8 +134,10 @@ lib/
 ├── site.ts                 endereço público, nome e descrição do site
 └── works.ts                lista das obras (título, artista, ano, fonte e textos do painel "Sobre a obra")
 public/obras/               imagens reduzidas e miniaturas das obras
-docs/img/
-└── banner.png              banner deste README
+docs/
+├── readme/                 textos do README (readme-kit)
+├── assets/                 banner e imagens do README, gerados pelo readme-kit
+└── screenshots/            prints das telas usados no README
 ```
 
 </details>
