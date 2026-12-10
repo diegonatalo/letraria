@@ -2,6 +2,7 @@ import Link from "next/link";
 import { AsciiLogo } from "@/components/ascii-logo";
 import { AsciiRain } from "@/components/ascii-rain";
 import { AsciiThumb } from "@/components/ascii-thumb";
+import { PauseButton } from "@/components/pause-button";
 import { insideHeart } from "@/lib/heart";
 import { WORKS, workThumb } from "@/lib/works";
 
@@ -110,6 +111,9 @@ const Corners = ({ tone = "text-gold/70" }: { tone?: string }) => {
   );
 };
 
+const PAUSE_BTN =
+  "mt-6 inline-flex items-center gap-2 rounded-full border border-gold/40 px-4 py-1.5 font-mono text-xs text-gold transition hover:border-gold hover:bg-gold/10 aria-pressed:border-gold aria-pressed:bg-gold/10";
+
 export const GalleryScreen = () => {
   return (
     <div className="relative min-h-screen overflow-hidden">
@@ -121,6 +125,8 @@ export const GalleryScreen = () => {
           <p className="mt-3 max-w-xl text-slate-400">
             Obras clássicas e formas desenhadas em arte ASCII colorida e animada. Escolha uma e veja o zoom revelar tudo.
           </p>
+          {/* para a chuva de letras, o brilho do logotipo e o coração do cartão (e as obras, na visita) */}
+          <PauseButton text className={PAUSE_BTN} />
         </header>
 
         <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">

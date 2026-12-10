@@ -1,8 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { PauseButton } from "@/components/pause-button";
+import { SkipIntroButton } from "@/components/skip-intro-button";
+import { motionPause, useMotionPaused } from "@/hooks/use-motion-paused";
 import { growthProgress, openProgress, swayGate, swayTerm, TIMELINE_END } from "@/lib/animation";
 import { clamp, FONT, RAMP } from "@/lib/ascii";
+import { createFrameGate } from "@/lib/frame-gate";
 import { type Engine, PointBuffer, poseStatics } from "@/lib/lily";
 
 const BG = "#050505";
@@ -20,11 +24,22 @@ type Props<F extends { delay: number; sid: number }> = {
 };
 
 const DEFAULT_GRID = { div: 170, min: 5, max: 8 };
+const END = TIMELINE_END + 0.5; // segundos até o buquê pronto (o rodapé aparece)
+
+const SHAPE_BTN =
+  "inline-flex items-center gap-2 rounded-full border border-rose-900 px-4 py-1.5 font-mono text-xs text-rose-200 transition hover:border-rose-300 hover:text-rose-100 aria-pressed:border-rose-300 aria-pressed:text-rose-100";
+
+/** O que o efeito de desenho expõe aos botões: o relógio (parado na pausa), um quadro avulso e a pausa. */
+type Control = { clock: () => number; redraw: () => void; setPaused: (paused: boolean) => void };
 
 export const BouquetCanvas = <F extends { delay: number; sid: number }>({ engine, title, subtitle, label, mouse: mouseFx = true, grid = DEFAULT_GRID }: Props<F>) => {
   const boxRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const startRef = useRef(0);
+  const controlRef = useRef<Control | null>(null);
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  const paused = useMotionPaused();
+  const pausedRef = useRef(paused);
   const [done, setDone] = useState(false);
   const reduced = useSyncExternalStore(
     () => () => {},
@@ -32,10 +47,29 @@ export const BouquetCanvas = <F extends { delay: number; sid: number }>({ engine
     () => false,
   );
 
+  // Repetir também tira a pausa. O rodapé não fica inerte: o foco continua no botão.
   const replay = useCallback(() => {
+    controlRef.current?.setPaused(false);
+    motionPause.set(false);
     startRef.current = performance.now();
     setDone(false);
   }, []);
+
+  // "Pular a introdução": vai direto ao buquê pronto e leva o foco ao título, no rodapé.
+  const skipIntro = useCallback(() => {
+    const control = controlRef.current;
+    if (control) {
+      startRef.current = control.clock() - END * 1000;
+      control.redraw();
+    }
+    setDone(true);
+    titleRef.current?.focus();
+  }, []);
+
+  useEffect(() => {
+    pausedRef.current = paused;
+    controlRef.current?.setPaused(paused);
+  }, [paused]);
 
   useEffect(() => {
     const box = boxRef.current!;
@@ -116,6 +150,8 @@ export const BouquetCanvas = <F extends { delay: number; sid: number }>({ engine
       ox = W / 2 - ((b.xmin + b.xmax) / 2) * scale;
       oy = H / 2 + ((b.ymin + b.ymax) / 2) * scale;
       if (motionOff) frame(performance.now(), true);
+      // Pausado, redesenha o mesmo instante no tamanho novo.
+      else if (!loop.running) frame(stoppedAt);
     };
 
     const render = (t: number, still: boolean) => {
@@ -242,16 +278,37 @@ export const BouquetCanvas = <F extends { delay: number; sid: number }>({ engine
 
     let raf = 0;
     let finished = false;
+    let stoppedAt = 0;
+    // Pausado pelo botão, o loop para; ao continuar, o relógio segue de onde parou.
+    const loop = createFrameGate((running, pausedMs) => {
+      cancelAnimationFrame(raf);
+      raf = 0;
+      if (!running) {
+        stoppedAt = performance.now();
+        return;
+      }
+      startRef.current += pausedMs;
+      if (!motionOff) raf = requestAnimationFrame((n) => frame(n));
+    });
+    if (pausedRef.current) loop.set("paused", true, performance.now());
+    controlRef.current = {
+      clock: () => (loop.running ? performance.now() : stoppedAt),
+      // Parado, um quadro avulso redesenha o mesmo instante (o relógio não anda).
+      redraw: () => {
+        if (!loop.running && !motionOff) frame(stoppedAt);
+      },
+      setPaused: (p) => loop.set("paused", p, performance.now()),
+    };
     function frame(now: number, still = false) {
       const t = (now - startRef.current) / 1000;
       render(t, still);
       if (still) return;
-      const end = t > TIMELINE_END + 0.5;
+      const end = t > END;
       if (end && !finished) {
         finished = true;
         setDone(true);
       } else if (!end) finished = false;
-      raf = requestAnimationFrame((n) => frame(n));
+      if (loop.running) raf = requestAnimationFrame((n) => frame(n));
     }
 
     layout();
@@ -281,6 +338,7 @@ export const BouquetCanvas = <F extends { delay: number; sid: number }>({ engine
     }
 
     return () => {
+      controlRef.current = null;
       cancelAnimationFrame(raf);
       ro.disconnect();
       canvas.removeEventListener("pointermove", move);
@@ -293,6 +351,7 @@ export const BouquetCanvas = <F extends { delay: number; sid: number }>({ engine
 
   return (
     <div className="relative flex h-full w-full flex-col">
+      {!(done || reduced) && <SkipIntroButton onSkip={skipIntro} />}
       <div ref={boxRef} className="relative min-h-0 flex-1">
         <canvas
           ref={canvasRef}
@@ -302,21 +361,23 @@ export const BouquetCanvas = <F extends { delay: number; sid: number }>({ engine
         />
       </div>
       <footer
-        // Invisível durante a introdução: fora do Tab e do leitor de tela até aparecer.
-        inert={!(done || reduced)}
-        className={`flex items-center justify-between gap-4 px-4 py-3 transition-opacity duration-1000 sm:px-6 ${done || reduced ? "opacity-100" : "pointer-events-none opacity-0"}`}
+        // Esmaecido durante a introdução, mas nunca inerte: o título e os botões ficam no Tab e no
+        // leitor de tela desde o início, e o rodapé aparece assim que algo dentro dele recebe o foco.
+        className={`flex items-center justify-between gap-4 px-4 py-3 transition-opacity duration-1000 sm:px-6 ${done || reduced ? "opacity-100" : "pointer-events-none opacity-0 focus-within:pointer-events-auto focus-within:opacity-100"}`}
       >
         <div>
-          <h1 className="font-display text-xl leading-tight text-rose-100 sm:text-2xl">{title}</h1>
+          <h1 ref={titleRef} tabIndex={-1} className="font-display text-xl leading-tight text-rose-100 outline-none sm:text-2xl">
+            {title}
+          </h1>
           <p className="font-mono text-xs text-rose-200/60">{subtitle}</p>
         </div>
         {!reduced && (
-          <button
-            onClick={replay}
-            className="inline-flex items-center gap-2 rounded-full border border-rose-900 px-4 py-1.5 font-mono text-xs text-rose-200 transition hover:border-rose-300 hover:text-rose-100"
-          >
-            <span aria-hidden>↻</span> Repetir
-          </button>
+          <div className="flex items-center gap-2">
+            <PauseButton text className={SHAPE_BTN} />
+            <button onClick={replay} className={SHAPE_BTN}>
+              <span aria-hidden>↻</span> Repetir
+            </button>
+          </div>
         )}
       </footer>
     </div>

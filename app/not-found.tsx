@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AsciiRain } from "@/components/ascii-rain";
+import { PauseButton } from "@/components/pause-button";
 
 export const metadata: Metadata = {
   title: "Página não encontrada · Letraria",
@@ -45,6 +46,10 @@ export default function NotFound() {
         >
           ← Galeria
         </Link>
+        <PauseButton
+          text
+          className="mt-4 inline-flex items-center gap-2 rounded-full px-4 py-1.5 font-mono text-xs text-slate-400 transition hover:text-gold aria-pressed:text-gold"
+        />
       </main>
     </div>
   );

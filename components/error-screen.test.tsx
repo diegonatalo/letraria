@@ -24,6 +24,11 @@ describe("ErrorScreen", () => {
     expect(retry).toHaveBeenCalledOnce();
   });
 
+  it("leva o foco ao título", () => {
+    render(<ErrorScreen error={new Error("falhou")} retry={() => {}} />);
+    expect(screen.getByRole("heading", { level: 1, name: "Algo deu errado por aqui." })).toHaveFocus();
+  });
+
   it("leva de volta para a galeria do app", () => {
     render(<ErrorScreen error={new Error("falhou")} retry={() => {}} />);
     expect(screen.getByRole("link", { name: "← Galeria" })).toHaveAttribute("href", "/app");

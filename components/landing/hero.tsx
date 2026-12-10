@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { AsciiPainting } from "@/components/ascii-painting";
 import { Framed } from "@/components/landing/framed";
+import { PauseButton } from "@/components/pause-button";
 import { InPageLink } from "@/components/skip-link";
 import { EYEBROW, RULE } from "@/components/landing/section-heading";
 import { RAMP } from "@/lib/ascii";
@@ -66,9 +67,16 @@ export const Hero = () => {
                 {work.artist} · {work.year} · {HERO_PLACE}
               </p>
             </div>
-            <p className="border border-gold/30 px-2.5 py-1.5 font-mono text-[11px] tracking-[0.12em] text-gold uppercase">
-              {RAMP.length} caracteres · cor original
-            </p>
+            <div className="flex flex-wrap items-center gap-3">
+              <p className="border border-gold/30 px-2.5 py-1.5 font-mono text-[11px] tracking-[0.12em] text-gold uppercase">
+                {RAMP.length} caracteres · cor original
+              </p>
+              {/* a visita guiada roda em loop: este botão a para (e as outras animações do site) */}
+              <PauseButton
+                text
+                className="inline-flex min-h-9 items-center gap-2 border border-gold/30 px-3 font-mono text-[11px] tracking-[0.12em] text-gold uppercase transition hover:border-gold aria-pressed:border-gold aria-pressed:bg-gold/10"
+              />
+            </div>
           </figcaption>
         </figure>
       </div>
