@@ -136,11 +136,31 @@ describe("AsciiArtwork", () => {
     expect(footer).toHaveClass("opacity-100");
   });
 
-  it("com animação, o rodapé fica inerte até o zoom terminar e tem o botão Repetir", () => {
+  it("com animação, o rodapé esmaece no zoom mas nunca fica inerte, e tem Pausar e Repetir", () => {
     render(<AsciiArtwork src="/obras/noite.jpg" title="A Noite Estrelada" credit="Van Gogh, 1889" />);
-    const footer = screen.getByRole("heading", { name: "A Noite Estrelada", hidden: true }).closest("footer")!;
-    expect(footer).toHaveAttribute("inert");
-    expect(screen.getByRole("button", { name: "Repetir o zoom", hidden: true })).toBeInTheDocument();
+    const footer = screen.getByRole("heading", { name: "A Noite Estrelada" }).closest("footer")!;
+    expect(footer).not.toHaveAttribute("inert");
+    expect(footer).toHaveClass("opacity-0", "focus-within:opacity-100");
+    expect(screen.getByRole("button", { name: "Repetir o zoom" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Pausar animação" })).toHaveAttribute("aria-pressed", "false");
+  });
+
+  it("Pular a introdução mostra o rodapé e leva o foco ao título", async () => {
+    render(<AsciiArtwork src="/obras/noite.jpg" title="A Noite Estrelada" credit="Van Gogh, 1889" />);
+    await userEvent.click(screen.getByRole("button", { name: "Pular a introdução" }));
+    const title = screen.getByRole("heading", { name: "A Noite Estrelada" });
+    expect(title).toHaveFocus();
+    expect(title.closest("footer")).toHaveClass("opacity-100");
+  });
+
+  it("Repetir o zoom mantém o foco no botão", async () => {
+    const user = userEvent.setup();
+    render(<AsciiArtwork src="/obras/noite.jpg" title="A Noite Estrelada" credit="Van Gogh, 1889" />);
+    await user.click(screen.getByRole("button", { name: "Pular a introdução" }));
+    const replay = screen.getByRole("button", { name: "Repetir o zoom" });
+    await user.click(replay);
+    expect(replay).toHaveFocus();
+    expect(replay.closest("footer")).not.toHaveAttribute("inert");
   });
 
   it("voltar a uma obra escondida (Activity) não baixa a pintura de novo nem reinicia o zoom", () => {

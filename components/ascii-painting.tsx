@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { motionPause } from "@/hooks/use-motion-paused";
 import { FONT, NEAR_SCREEN, RAMP, clamp, drawImageFailed } from "@/lib/ascii";
 import { type Frame, type Point, luminance, tourFrame, viewFor } from "@/lib/painting";
 
@@ -23,6 +24,7 @@ const BG = "#05060a";
 /**
  * Pintura desenhada com letras num canvas. Com `tour`, o zoom passeia pelos detalhes;
  * sem ele, a obra fica parada e, com o mouse ou o foco no link em volta, se aproxima e cintila.
+ * Com "Pausar animação" (`motionPause`), a visita e a cintilação param no quadro atual.
  */
 export const AsciiPainting = ({ src, glyph = 8, tour, focus = WHOLE, aspect, className }: Props) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -54,6 +56,7 @@ export const AsciiPainting = ({ src, glyph = 8, tour, focus = WHOLE, aspect, cla
     let t0 = 0;
     let cancelled = false;
     let failed = false;
+    let pausedAt = 0;
 
     /** Ajusta o buffer ao tamanho do canvas e devolve a área em px de CSS (null se ainda não tem tamanho). */
     const fit = () => {
@@ -122,11 +125,17 @@ export const AsciiPainting = ({ src, glyph = 8, tour, focus = WHOLE, aspect, cla
         return;
       }
       if (!px) return;
-      // Com movimento reduzido não há loop: cada quadro é desenhado sob demanda (carga, resize, volta à tela).
-      if (!reduce) raf = requestAnimationFrame(tick);
+      const frozen = motionPause.get();
+      // Com movimento reduzido ou pausado não há loop: cada quadro é desenhado sob demanda (carga, resize, volta à tela).
+      if (!reduce && !frozen) raf = requestAnimationFrame(tick);
       if (tour) {
         if (reduce) {
           if (dirty) draw(WHOLE, 0);
+          dirty = false;
+          return;
+        }
+        if (frozen) {
+          if (dirty) draw(tourFrame(t0 ? ((pausedAt || now) - t0) / 1000 : 0, tour), 0);
           dirty = false;
           return;
         }
@@ -134,12 +143,13 @@ export const AsciiPainting = ({ src, glyph = 8, tour, focus = WHOLE, aspect, cla
         if (!t0) t0 = now;
         draw(tourFrame((now - t0) / 1000, tour), 0.004);
       } else {
-        const target = hover && !reduce ? fz * 1.22 : fz;
+        const still = reduce || frozen;
+        const target = hover && !still ? fz * 1.22 : fz;
         const moving = Math.abs(target - zoom) > 0.002;
-        zoom = reduce ? target : zoom + (target - zoom) * 0.12;
+        zoom = still ? target : zoom + (target - zoom) * 0.12;
         const due = hover ? 40 : 450;
-        if (!dirty && !moving && (reduce || now - last < due)) return;
-        draw({ zoom, x: fx, y: fy }, reduce ? 0 : hover ? 0.035 : 0.006);
+        if (!dirty && !moving && (still || now - last < due)) return;
+        draw({ zoom, x: fx, y: fy }, still ? 0 : hover ? 0.035 : 0.006);
       }
       last = now;
       dirty = false;
@@ -149,6 +159,20 @@ export const AsciiPainting = ({ src, glyph = 8, tour, focus = WHOLE, aspect, cla
     const wake = () => {
       if (visible && !raf) raf = requestAnimationFrame(tick);
     };
+
+    // Pausou: guarda o instante para a visita parar ali; continuou: o relógio segue de onde parou.
+    const unsubscribe = motionPause.subscribe(() => {
+      const now = performance.now();
+      if (motionPause.get()) pausedAt = now;
+      else {
+        if (t0 && pausedAt) t0 += now - pausedAt;
+        pausedAt = 0;
+      }
+      dirty = true;
+      cancelAnimationFrame(raf);
+      raf = 0;
+      wake();
+    });
 
     const onEnter = () => (hover = true);
     const onLeave = () => (hover = false);
@@ -201,6 +225,7 @@ export const AsciiPainting = ({ src, glyph = 8, tour, focus = WHOLE, aspect, cla
     loader.observe(canvas);
 
     return () => {
+      unsubscribe();
       cancelled = true;
       img.onload = img.onerror = null;
       cancelAnimationFrame(raf);

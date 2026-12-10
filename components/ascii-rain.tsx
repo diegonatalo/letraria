@@ -1,13 +1,14 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { motionPause } from "@/hooks/use-motion-paused";
 import { FONT } from "@/lib/ascii";
 
 const CELL = 16;
 const GLYPHS = "LETRARIA·TEAMO♥*+:.";
 const STEP_MS = 110;
 
-/** Chuva de letras bem discreta, só para dar vida ao fundo da galeria. */
+/** Chuva de letras bem discreta, só para dar vida ao fundo da galeria. Para com o botão "Pausar animação". */
 export const AsciiRain = ({ className = "" }: { className?: string }) => {
   const ref = useRef<HTMLCanvasElement>(null);
 
@@ -35,8 +36,9 @@ export const AsciiRain = ({ className = "" }: { className?: string }) => {
     // em vez de um rAF a 60 fps que descarta a maioria dos quadros.
     // Com a aba oculta o timer para de vez (o rAF fazia isso sozinho) e volta ao reaparecer.
     let timer = 0;
+    const halted = () => document.hidden || motionPause.get();
     const tick = () => {
-      timer = document.hidden ? 0 : window.setTimeout(tick, STEP_MS);
+      timer = halted() ? 0 : window.setTimeout(tick, STEP_MS);
       ctx.fillStyle = "rgba(2,4,10,0.16)";
       ctx.fillRect(0, 0, canvas.width, canvas.height);
       ctx.font = `bold ${CELL - 2}px ${FONT}`;
@@ -53,11 +55,19 @@ export const AsciiRain = ({ className = "" }: { className?: string }) => {
       }
     };
     const onVisibility = () => {
-      if (!document.hidden && !timer) timer = window.setTimeout(tick, STEP_MS);
+      if (!halted() && !timer) timer = window.setTimeout(tick, STEP_MS);
     };
     document.addEventListener("visibilitychange", onVisibility);
-    timer = window.setTimeout(tick, STEP_MS);
+    // Pausado, o timer para e a chuva fica congelada no quadro atual; ao continuar, segue.
+    const unsubscribe = motionPause.subscribe(() => {
+      if (motionPause.get()) {
+        clearTimeout(timer);
+        timer = 0;
+      } else onVisibility();
+    });
+    if (!halted()) timer = window.setTimeout(tick, STEP_MS);
     return () => {
+      unsubscribe();
       clearTimeout(timer);
       document.removeEventListener("visibilitychange", onVisibility);
       window.removeEventListener("resize", resize);
