@@ -53,13 +53,13 @@ const bouquetPreview = (() => {
   const blobs: [number, number, number, number, string, string][] = [
     [9, 6.5, 5.5, 3.3, "text-blue-500", "+x*o#"],
     [29, 6.5, 5.5, 3.3, "text-sky-400", "+x*o#"],
-    [4, 10.5, 3.6, 2.4, "text-blue-700", "+x*o#"],
+    [4, 10.5, 3.6, 2.4, "text-blue-400", "+x*o#"],
     [34, 10.5, 3.6, 2.4, "text-indigo-400", "+x*o#"],
     [19, 3.2, 6.6, 3.2, "text-yellow-400", "*o#%@"],
     [19, 3.4, 2.4, 1.2, "text-amber-900", "#@@@@"],
     [13, 9.5, 3.4, 2.1, "text-slate-100", ".*+o@"],
     [25.5, 9.2, 2.2, 2.5, "text-purple-500", "o#%@@"],
-    [19, 8.8, 4.2, 2.7, "text-red-600", "o#%@@"],
+    [19, 8.8, 4.2, 2.7, "text-red-500", "o#%@@"],
   ];
   const rows: { text: string; cls: string }[][] = [];
   for (let j = 0; j < H; j++) {

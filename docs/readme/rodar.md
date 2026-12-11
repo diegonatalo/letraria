@@ -13,3 +13,5 @@ pnpm dev     # http://localhost:3000
 | `pnpm build` | Gera o build de produção |
 | `pnpm start` | Serve o build de produção |
 | `pnpm lint` | Roda o ESLint |
+| `pnpm test` | Roda os testes (Vitest) |
+| `pnpm test:e2e` | Roda os testes de ponta a ponta (Playwright) |

@@ -97,7 +97,7 @@ export const AboutSheet = ({ title, credit, about, thumb, source, onClose }: Pro
             {about.map((text, i) => (
               <section key={i}>
                 <h3 className="mb-1.5 flex items-center gap-2 font-mono text-xs font-semibold uppercase tracking-wider text-gold">
-                  <span className="text-gold/50">{String(i + 1).padStart(2, "0")}</span>
+                  <span className="text-gold/80">{String(i + 1).padStart(2, "0")}</span>
                   {SECTIONS[i] ?? "Mais"}
                 </h3>
                 <p>{text}</p>
