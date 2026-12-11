@@ -28,6 +28,7 @@ lib/
 ├── random.ts               gerador pseudoaleatório com semente (mulberry32)
 ├── site.ts                 endereço público, nome e descrição do site
 └── works.ts                lista das obras (título, artista, ano, fonte e textos do painel "Sobre a obra")
+e2e/                        testes de ponta a ponta (Playwright) e a checagem do axe
 public/obras/               imagens reduzidas e miniaturas das obras
 docs/
 ├── readme/                 textos do README (readme-kit)

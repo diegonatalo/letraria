@@ -87,6 +87,8 @@ pnpm dev     # http://localhost:3000
 | `pnpm build` | Gera o build de produção |
 | `pnpm start` | Serve o build de produção |
 | `pnpm lint` | Roda o ESLint |
+| `pnpm test` | Roda os testes (Vitest) |
+| `pnpm test:e2e` | Roda os testes de ponta a ponta (Playwright) |
 
 ### Testes
 
@@ -97,6 +99,20 @@ pnpm test
 Usa [Vitest](https://vitest.dev). Os testes cobrem a lógica pura de `lib/` (easings e linha do tempo da animação, escolha do caractere pelo brilho, o gerador pseudoaleatório, o buffer de pontos, os buquês, a lista de obras e os redirecionamentos) e os componentes com Testing Library: carregamento e erro da imagem, tela cheia, painel "Sobre a obra", movimento reduzido e a pausa da chuva de letras. O desenho em si, no canvas e no WebGL, não é testado (o jsdom não tem canvas).
 
 Para reexecutar ao salvar: `pnpm test:watch`. Com cobertura: `pnpm test:coverage`.
+
+Os testes de ponta a ponta usam [Playwright](https://playwright.dev), só no Chromium e contra o build de produção:
+
+```bash
+pnpm exec playwright install chromium
+pnpm test:e2e
+```
+
+Eles conferem:
+
+- cada página (a landing, a galeria, uma obra, o coração, os lírios e o buquê) com status 200, sem erros no console nem arquivos que falham;
+- que a pintura grande da obra carrega e vira a arte ASCII, o redirecionamento dos endereços antigos e a 404 de uma obra que não existe;
+- a leitura: abrir uma obra pela galeria, passar para a próxima e voltar, abrir e fechar o painel "Sobre a obra" (com o foco no lugar certo) e a pausa da animação valendo para a visita toda;
+- o [axe](https://github.com/dequelabs/axe-core) (WCAG 2.1, níveis A e AA) na landing, na galeria, numa obra, no coração, no painel "Sobre a obra" e na 404, e essas telas a 320 px sem rolagem lateral.
 
 ## Estrutura
 
@@ -133,6 +149,7 @@ lib/
 ├── random.ts               gerador pseudoaleatório com semente (mulberry32)
 ├── site.ts                 endereço público, nome e descrição do site
 └── works.ts                lista das obras (título, artista, ano, fonte e textos do painel "Sobre a obra")
+e2e/                        testes de ponta a ponta (Playwright) e a checagem do axe
 public/obras/               imagens reduzidas e miniaturas das obras
 docs/
 ├── readme/                 textos do README (readme-kit)
