@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { FONT, NEAR_SCREEN, RAMP, clamp, drawImageFailed } from "@/lib/ascii";
+import { BG_SHADE, FONT, NEAR_SCREEN, charFor, clamp, drawImageFailed, glyphBoost } from "@/lib/ascii";
 
 const COLS = 72;
 const BG = "#02040a";
@@ -83,11 +83,11 @@ export const AsciiThumb = ({ src }: { src: string }) => {
             lum = clamp(Math.pow(clamp(lum, 0, 1), 0.55), 0, 1);
             const x0 = i * cw;
             const y0 = offY + j * ch;
-            ctx.fillStyle = color((r * 0.42) & 0xf8, (g * 0.42) & 0xf8, (b * 0.42) & 0xf8);
+            ctx.fillStyle = color((r * BG_SHADE) & 0xf8, (g * BG_SHADE) & 0xf8, (b * BG_SHADE) & 0xf8);
             ctx.fillRect(x0, y0, cw + 0.5, ch + 0.5);
-            const boost = clamp(215 / Math.max(r, g, b, 1), 1, 2.2);
+            const boost = glyphBoost(r, g, b);
             ctx.fillStyle = color(clamp(r * boost, 0, 255) & 0xf8, clamp(g * boost, 0, 255) & 0xf8, clamp(b * boost, 0, 255) & 0xf8);
-            ctx.fillText(RAMP[clamp(Math.floor(lum * RAMP.length), 0, RAMP.length - 1)], x0, y0);
+            ctx.fillText(charFor(lum), x0, y0);
           }
         }
       };

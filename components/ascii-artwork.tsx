@@ -7,7 +7,7 @@ import { BackLink } from "@/components/back-link";
 import { PauseButton } from "@/components/pause-button";
 import { SkipIntroButton } from "@/components/skip-intro-button";
 import { motionPause, useMotionPaused } from "@/hooks/use-motion-paused";
-import { FONT, RAMP, clamp } from "@/lib/ascii";
+import { BG_SHADE, FONT, charFor, clamp, glyphBoost } from "@/lib/ascii";
 import { createFrameGate } from "@/lib/frame-gate";
 import { createGlArt } from "@/lib/gl-art";
 
@@ -366,7 +366,6 @@ export const AsciiArtwork = ({ src, thumb, nav, title, credit, about, source }: 
       ctx.fillRect(0, 0, canvas.width / dpr, canvas.height / dpr);
 
       const sub = z > 4 ? 1 : 2; // subamostras por eixo (antialiasing quando afastado)
-      const n = RAMP.length;
       ctx.globalAlpha = alpha;
       for (let j = 0; alpha > 0 && j < rows; j++) {
         for (let i = 0; i < cols; i++) {
@@ -389,9 +388,8 @@ export const AsciiArtwork = ({ src, thumb, nav, title, credit, about, source }: 
           // Cintilação nas partes claras (estrelas, lua, janelas).
           const tw = lum > 0.55 ? 0.12 * Math.sin(t * 3 + i * 1.7 + j * 2.3) : 0;
           lum = clamp(Math.pow(lum, 0.55) + tw, 0, 1);
-          const idx = clamp(Math.floor(lum * n), 0, n - 1);
           // Fundo: a cor da célula escurecida mantém a pintura legível; o glifo vai por cima, vivo.
-          const bgKey = ((r * 0.42) << 16) | ((g * 0.42) << 8) | (b * 0.42);
+          const bgKey = ((r * BG_SHADE) << 16) | ((g * BG_SHADE) << 8) | (b * BG_SHADE);
           let bg = bgCache.get(bgKey);
           if (!bg) {
             bg = `rgb(${bgKey >> 16},${(bgKey >> 8) & 255},${bgKey & 255})`;
@@ -399,8 +397,7 @@ export const AsciiArtwork = ({ src, thumb, nav, title, credit, about, source }: 
           }
           ctx.fillStyle = bg;
           ctx.fillRect(offX + i * cw, offY + j * ch, cw + 0.5, ch + 0.5);
-          const mx = Math.max(r, g, b, 1);
-          const boost = clamp(215 / mx, 1, 2.2);
+          const boost = glyphBoost(r, g, b);
           r = clamp(r * boost, 0, 255) & 0xf8;
           g = clamp(g * boost, 0, 255) & 0xf8;
           b = clamp(b * boost, 0, 255) & 0xf8;
@@ -411,7 +408,7 @@ export const AsciiArtwork = ({ src, thumb, nav, title, credit, about, source }: 
             colorCache.set(key, style);
           }
           ctx.fillStyle = style;
-          ctx.fillText(RAMP[idx], offX + i * cw, offY + j * ch);
+          ctx.fillText(charFor(lum), offX + i * cw, offY + j * ch);
         }
       }
       ctx.globalAlpha = 1;

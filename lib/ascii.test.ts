@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { IMAGE_FAILED, RAMP, charFor, clamp, drawImageFailed } from "@/lib/ascii";
+import { BG_SHADE, IMAGE_FAILED, RAMP, charFor, clamp, drawImageFailed, glyphBoost } from "@/lib/ascii";
 
 describe("clamp", () => {
   it("limita o valor ao intervalo", () => {
@@ -23,6 +23,39 @@ describe("charFor", () => {
   it("caracteres mais fortes vêm com brilho maior", () => {
     const indices = [0, 0.25, 0.5, 0.75, 1].map((lum) => RAMP.indexOf(charFor(lum)));
     expect(indices).toEqual([...indices].sort((a, b) => a - b));
+  });
+});
+
+describe("charFor nos limites de cada faixa", () => {
+  it("divide o brilho em faixas iguais, uma por caractere", () => {
+    const n = RAMP.length;
+    for (let i = 0; i < n; i++) {
+      expect(charFor(i / n)).toBe(RAMP[i]);
+      expect(charFor((i + 0.999) / n)).toBe(RAMP[i]);
+    }
+  });
+});
+
+describe("glyphBoost", () => {
+  it("leva o canal mais forte de uma cor escura até 215", () => {
+    expect(glyphBoost(100, 50, 20) * 100).toBeCloseTo(215);
+  });
+
+  it("não escurece cores já claras", () => {
+    expect(glyphBoost(250, 240, 230)).toBe(1);
+    expect(glyphBoost(255, 255, 255)).toBe(1);
+  });
+
+  it("aviva no máximo 2.2 vezes, mesmo no preto", () => {
+    expect(glyphBoost(10, 5, 0)).toBe(2.2);
+    expect(glyphBoost(0, 0, 0)).toBe(2.2);
+  });
+});
+
+describe("BG_SHADE", () => {
+  it("escurece o fundo sem apagá-lo", () => {
+    expect(BG_SHADE).toBeGreaterThan(0);
+    expect(BG_SHADE).toBeLessThan(1);
   });
 });
 
