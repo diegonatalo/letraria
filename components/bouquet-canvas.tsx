@@ -5,7 +5,7 @@ import { PauseButton } from "@/components/pause-button";
 import { SkipIntroButton } from "@/components/skip-intro-button";
 import { motionPause, useMotionPaused } from "@/hooks/use-motion-paused";
 import { growthProgress, openProgress, swayGate, swayTerm, TIMELINE_END } from "@/lib/animation";
-import { clamp, FONT, RAMP } from "@/lib/ascii";
+import { charFor, clamp, FONT } from "@/lib/ascii";
 import { createFrameGate } from "@/lib/frame-gate";
 import { type Engine, PointBuffer, poseStatics } from "@/lib/lily";
 
@@ -256,7 +256,7 @@ export const BouquetCanvas = <F extends { delay: number; sid: number }>({ engine
           bX[m] = x + dispX[k];
           bY[m] = y + dispY[k];
           const code = out.ch[i];
-          bCh[m] = code || RAMP.charCodeAt(Math.min(RAMP.length - 1, (lum * RAMP.length) | 0));
+          bCh[m] = code || charFor(lum).charCodeAt(0);
           counts[key + 1]++;
           m++;
         }

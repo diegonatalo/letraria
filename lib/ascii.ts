@@ -25,3 +25,12 @@ export const drawImageFailed = (ctx: CanvasRenderingContext2D, W: number, H: num
 
 /** Brilho (0..1) -> caractere da rampa. */
 export const charFor = (lum: number) => RAMP[Math.min(RAMP.length - 1, Math.max(0, Math.floor(lum * RAMP.length)))];
+
+/** Fator que escurece a cor da pintura no fundo de cada célula (o glifo vai por cima, no tom avivado). */
+export const BG_SHADE = 0.42;
+
+/**
+ * Multiplicador que aviva a cor do glifo: leva o canal mais forte para perto de 215,
+ * sem escurecer cores já claras (mínimo 1) nem estourar as muito escuras (máximo 2.2).
+ */
+export const glyphBoost = (r: number, g: number, b: number) => clamp(215 / Math.max(r, g, b, 1), 1, 2.2);

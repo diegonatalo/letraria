@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { motionPause } from "@/hooks/use-motion-paused";
-import { FONT, NEAR_SCREEN, RAMP, clamp, drawImageFailed } from "@/lib/ascii";
+import { BG_SHADE, FONT, NEAR_SCREEN, RAMP, charFor, drawImageFailed, glyphBoost } from "@/lib/ascii";
 import { type Frame, type Point, luminance, tourFrame, viewFor } from "@/lib/painting";
 
 type Props = {
@@ -99,14 +99,13 @@ export const AsciiPainting = ({ src, glyph = 8, tour, focus = WHOLE, aspect, cla
           const R = px[k];
           const G = px[k + 1];
           const B = px[k + 2];
-          const idx = clamp(Math.floor(Math.pow(luminance(R, G, B), 0.55) * L), 0, L - 1);
-          const glyphChar = twinkle && Math.random() < twinkle ? RAMP[Math.floor(Math.random() * L)] : RAMP[idx];
+          const glyphChar = twinkle && Math.random() < twinkle ? RAMP[Math.floor(Math.random() * L)] : charFor(Math.pow(luminance(R, G, B), 0.55));
           const x = ox + c * cw;
           const y = oy + r * ch;
           // Fundo da célula no tom escurecido da pintura; a letra no tom avivado.
-          ctx.fillStyle = color(R * 0.42, G * 0.42, B * 0.42);
+          ctx.fillStyle = color(R * BG_SHADE, G * BG_SHADE, B * BG_SHADE);
           ctx.fillRect(x, y, cw + 0.5, ch + 0.5);
-          const boost = clamp(215 / Math.max(R, G, B, 1), 1, 2.2);
+          const boost = glyphBoost(R, G, B);
           ctx.fillStyle = color(Math.min(255, R * boost), Math.min(255, G * boost), Math.min(255, B * boost));
           ctx.fillText(glyphChar, x, y);
         }
