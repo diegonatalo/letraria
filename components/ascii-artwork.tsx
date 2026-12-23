@@ -8,7 +8,7 @@ import { PauseButton } from "@/components/pause-button";
 import { SkipIntroButton } from "@/components/skip-intro-button";
 import { motionPause, useMotionPaused } from "@/hooks/use-motion-paused";
 import { BG_SHADE, FONT, charFor, clamp, glyphBoost } from "@/lib/ascii";
-import { createFrameGate } from "@/lib/frame-gate";
+import { createFrameGate, openingStart } from "@/lib/frame-gate";
 import { createGlArt } from "@/lib/gl-art";
 
 const MAX_ROWS = 130; // limita a grade em obras verticais
@@ -62,7 +62,6 @@ export const AsciiArtwork = ({ src, thumb, nav, title, credit, about, source }: 
   const controlRef = useRef<Control | null>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
   const paused = useMotionPaused();
-  const pausedRef = useRef(paused);
   const [ready, setReady] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -114,7 +113,6 @@ export const AsciiArtwork = ({ src, thumb, nav, title, credit, about, source }: 
   }, []);
 
   useEffect(() => {
-    pausedRef.current = paused;
     controlRef.current?.setPaused(paused);
   }, [paused]);
 
@@ -248,7 +246,8 @@ export const AsciiArtwork = ({ src, thumb, nav, title, credit, about, source }: 
       startRef.current += pausedMs;
       if (!reduced) raf = requestAnimationFrame(frame);
     });
-    if (pausedRef.current) gate.set("paused", true, performance.now());
+    startRef.current = openingStart(startRef.current, performance.now(), END * 1000, motionPause.get());
+    if (motionPause.get()) gate.set("paused", true, performance.now());
     // Parado, um quadro avulso redesenha o mesmo instante (o relógio não anda).
     const redraw = () => {
       if (gate.running && !reduced) return; // o loop já desenha o próximo quadro
