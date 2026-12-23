@@ -1,16 +1,17 @@
+import type { ResolvingMetadata } from "next";
 import { BackLink } from "@/components/back-link";
 import { AsciiHeart } from "@/components/ascii-heart";
+import { pageMetadata } from "@/lib/page-metadata";
 
-const TITLE = "Coração · Letraria";
-const DESCRIPTION = "Um coração que se desenha em contorno e se preenche com palavras de amor e carinho.";
-
-export const metadata = {
-  title: TITLE,
-  description: DESCRIPTION,
-  alternates: { canonical: "/app/coracao" },
-  openGraph: { title: TITLE, description: DESCRIPTION, url: "/app/coracao" },
-  twitter: { title: TITLE, description: DESCRIPTION },
+const PAGE = {
+  title: "Coração · Letraria",
+  description: "Um coração que se desenha em contorno e se preenche com palavras de amor e carinho.",
+  path: "/app/coracao",
 };
+
+export function generateMetadata(_: unknown, parent: ResolvingMetadata) {
+  return pageMetadata(PAGE, parent);
+}
 
 export default function Heart() {
   return (

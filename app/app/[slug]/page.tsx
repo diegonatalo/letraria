@@ -1,6 +1,7 @@
-import type { Metadata } from "next";
+import type { Metadata, ResolvingMetadata } from "next";
 import { notFound } from "next/navigation";
 import { AsciiArtwork } from "@/components/ascii-artwork";
+import { pageMetadata } from "@/lib/page-metadata";
 import { WORKS, getWork, workImage, workThumb } from "@/lib/works";
 
 // A obra lê `params` fora de <Suspense>: sem isto, o Next acusa na navegação que a rota
@@ -11,18 +12,17 @@ export function generateStaticParams() {
   return WORKS.map((w) => ({ slug: w.slug }));
 }
 
-export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }, parent: ResolvingMetadata): Promise<Metadata> {
   const work = getWork((await params).slug);
   if (!work) return {};
-  const title = `${work.title} · Letraria`;
-  const description = `${work.title}, de ${work.artist} (${work.year}), em ASCII colorido: um zoom do centro até a obra inteira.`;
-  return {
-    title,
-    description,
-    alternates: { canonical: `/app/${work.slug}` },
-    openGraph: { title, description, url: `/app/${work.slug}` },
-    twitter: { title, description },
-  };
+  return pageMetadata(
+    {
+      title: `${work.title} · Letraria`,
+      description: `${work.title}, de ${work.artist} (${work.year}), em ASCII colorido: um zoom do centro até a obra inteira.`,
+      path: `/app/${work.slug}`,
+    },
+    parent,
+  );
 }
 
 export default async function WorkPage({ params }: { params: Promise<{ slug: string }> }) {

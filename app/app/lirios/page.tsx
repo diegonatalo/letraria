@@ -1,16 +1,17 @@
+import type { ResolvingMetadata } from "next";
 import { BackLink } from "@/components/back-link";
 import { LilyBouquet } from "@/components/lily-bouquet";
+import { pageMetadata } from "@/lib/page-metadata";
 
-const TITLE = "Lírios · Letraria";
-const DESCRIPTION = "Um buquê de lírios que cresce e se abre, desenhado só com caracteres coloridos. Passe o mouse para afastar as letras.";
-
-export const metadata = {
-  title: TITLE,
-  description: DESCRIPTION,
-  alternates: { canonical: "/app/lirios" },
-  openGraph: { title: TITLE, description: DESCRIPTION, url: "/app/lirios" },
-  twitter: { title: TITLE, description: DESCRIPTION },
+const PAGE = {
+  title: "Lírios · Letraria",
+  description: "Um buquê de lírios que cresce e se abre, desenhado só com caracteres coloridos. Passe o mouse para afastar as letras.",
+  path: "/app/lirios",
 };
+
+export function generateMetadata(_: unknown, parent: ResolvingMetadata) {
+  return pageMetadata(PAGE, parent);
+}
 
 export default function Lilies() {
   return (

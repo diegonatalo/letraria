@@ -56,3 +56,21 @@ test("a 404 de um endereço qualquer", async ({ page }) => {
   expect(response?.status()).toBe(404);
   await expect(title(page, "404")).toBeVisible();
 });
+
+// Uma página que define openGraph ou twitter sem imagem perde a da raiz e sai com o card pequeno.
+for (const path of ["/", "/app", "/app/noite-estrelada", "/app/coracao", "/app/lirios", "/app/buque"]) {
+  test(`${path} tem imagem de compartilhamento e card grande`, async ({ page, request }) => {
+    await page.goto(path);
+    const meta = (name: string) => page.locator(`meta[property="${name}"], meta[name="${name}"]`);
+    await expect(meta("twitter:card")).toHaveAttribute("content", "summary_large_image");
+    await expect(meta("og:image:alt")).toHaveAttribute("content", /^Letraria/);
+    for (const name of ["og:image", "twitter:image"]) {
+      await expect(meta(name)).toHaveAttribute("content", /^https?:\/\//);
+      // O endereço absoluto é o do site publicado: aqui se confere o mesmo caminho no servidor do teste.
+      const { pathname, search } = new URL((await meta(name).getAttribute("content"))!);
+      const image = await request.get(pathname + search);
+      expect(image.status()).toBe(200);
+      expect(image.headers()["content-type"]).toBe("image/jpeg");
+    }
+  });
+}
