@@ -6,7 +6,7 @@ import { SkipIntroButton } from "@/components/skip-intro-button";
 import { motionPause, useMotionPaused } from "@/hooks/use-motion-paused";
 import { growthProgress, openProgress, swayGate, swayTerm, TIMELINE_END } from "@/lib/animation";
 import { charFor, clamp, FONT } from "@/lib/ascii";
-import { createFrameGate } from "@/lib/frame-gate";
+import { createFrameGate, openingStart } from "@/lib/frame-gate";
 import { type Engine, PointBuffer, poseStatics } from "@/lib/lily";
 
 const BG = "#050505";
@@ -39,7 +39,6 @@ export const BouquetCanvas = <F extends { delay: number; sid: number }>({ engine
   const controlRef = useRef<Control | null>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
   const paused = useMotionPaused();
-  const pausedRef = useRef(paused);
   const [done, setDone] = useState(false);
   const reduced = useSyncExternalStore(
     () => () => {},
@@ -67,7 +66,6 @@ export const BouquetCanvas = <F extends { delay: number; sid: number }>({ engine
   }, []);
 
   useEffect(() => {
-    pausedRef.current = paused;
     controlRef.current?.setPaused(paused);
   }, [paused]);
 
@@ -76,7 +74,7 @@ export const BouquetCanvas = <F extends { delay: number; sid: number }>({ engine
     const canvas = canvasRef.current!;
     const ctx = canvas.getContext("2d")!;
     const motionOff = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    startRef.current = performance.now();
+    startRef.current = openingStart(startRef.current, performance.now(), END * 1000, motionPause.get());
 
     const bq = engine.build();
     const out = new PointBuffer(bq.capacity);
@@ -290,7 +288,7 @@ export const BouquetCanvas = <F extends { delay: number; sid: number }>({ engine
       startRef.current += pausedMs;
       if (!motionOff) raf = requestAnimationFrame((n) => frame(n));
     });
-    if (pausedRef.current) loop.set("paused", true, performance.now());
+    if (motionPause.get()) loop.set("paused", true, performance.now());
     controlRef.current = {
       clock: () => (loop.running ? performance.now() : stoppedAt),
       // Parado, um quadro avulso redesenha o mesmo instante (o relógio não anda).

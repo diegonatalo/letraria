@@ -6,7 +6,7 @@ import { SkipIntroButton } from "@/components/skip-intro-button";
 import { motionPause, useMotionPaused } from "@/hooks/use-motion-paused";
 import { easeInOut } from "@/lib/animation";
 import { FONT, clamp } from "@/lib/ascii";
-import { createFrameGate } from "@/lib/frame-gate";
+import { createFrameGate, openingStart } from "@/lib/frame-gate";
 import { insideHeart } from "@/lib/heart";
 import { mulberry32 } from "@/lib/random";
 
@@ -73,7 +73,6 @@ export const AsciiHeart = () => {
   const controlRef = useRef<Control | null>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
   const paused = useMotionPaused();
-  const pausedRef = useRef(paused);
   const [done, setDone] = useState(false);
   // Com movimento reduzido o coração já nasce completo: o rodapé aparece de cara e não há o que repetir.
   const reduced = useSyncExternalStore(
@@ -102,7 +101,6 @@ export const AsciiHeart = () => {
   }, []);
 
   useEffect(() => {
-    pausedRef.current = paused;
     controlRef.current?.setPaused(paused);
   }, [paused]);
 
@@ -111,7 +109,7 @@ export const AsciiHeart = () => {
     const canvas = canvasRef.current!;
     const ctx = canvas.getContext("2d")!;
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    startRef.current = performance.now();
+    startRef.current = openingStart(startRef.current, performance.now(), END * 1000, motionPause.get());
 
     let cols = 0;
     let rows = 0;
@@ -278,7 +276,7 @@ export const AsciiHeart = () => {
       startRef.current += pausedMs;
       if (!reduced) raf = requestAnimationFrame(frame);
     });
-    if (pausedRef.current) loop.set("paused", true, performance.now());
+    if (motionPause.get()) loop.set("paused", true, performance.now());
     // Parado, um quadro avulso redesenha o mesmo instante (o relógio não anda).
     const redraw = () => {
       if (loop.running && !reduced) return; // o loop já desenha o próximo quadro

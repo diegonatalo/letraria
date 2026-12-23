@@ -1,16 +1,17 @@
+import type { ResolvingMetadata } from "next";
 import { BackLink } from "@/components/back-link";
 import { HydrangeaBouquet } from "@/components/hydrangea-bouquet";
+import { pageMetadata } from "@/lib/page-metadata";
 
-const TITLE = "Buquê de flores · Letraria";
-const DESCRIPTION = "Um buquê de hortênsia, girassol, rosa, tulipa, lírio e margaridas coloridas que cresce e floresce, desenhado só com caracteres coloridos.";
-
-export const metadata = {
-  title: TITLE,
-  description: DESCRIPTION,
-  alternates: { canonical: "/app/buque" },
-  openGraph: { title: TITLE, description: DESCRIPTION, url: "/app/buque" },
-  twitter: { title: TITLE, description: DESCRIPTION },
+const PAGE = {
+  title: "Buquê de flores · Letraria",
+  description: "Um buquê de hortênsia, girassol, rosa, tulipa, lírio e margaridas coloridas que cresce e floresce, desenhado só com caracteres coloridos.",
+  path: "/app/buque",
 };
+
+export function generateMetadata(_: unknown, parent: ResolvingMetadata) {
+  return pageMetadata(PAGE, parent);
+}
 
 export default function FlowerBouquet() {
   return (
