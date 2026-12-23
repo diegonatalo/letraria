@@ -24,6 +24,7 @@ lib/
 ├── ascii.ts                escala de caracteres e fonte compartilhadas
 ├── gl-art.ts                renderizador WebGL2 da pintura (shader + atlas de glifos)
 ├── heart.ts                curva do coração
+├── page-metadata.ts        metadados das páginas com título próprio, com a imagem de compartilhamento da raiz
 ├── lily.ts, bloom.ts, …    nuvens de pontos 3D das flores dos buquês
 ├── random.ts               gerador pseudoaleatório com semente (mulberry32)
 ├── site.ts                 endereço público, nome e descrição do site
