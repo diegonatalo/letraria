@@ -1,4 +1,4 @@
-Requer [Node.js](https://nodejs.org) 20.9 ou superior e [pnpm](https://pnpm.io).
+Requer [Node.js](https://nodejs.org) 24 ou mais novo e [pnpm](https://pnpm.io).
 
 ```bash
 git clone https://github.com/diegonatalo/letraria.git
