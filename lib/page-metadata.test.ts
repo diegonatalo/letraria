@@ -15,7 +15,7 @@ describe("pageMetadata", () => {
       title,
       description,
       alternates: { canonical: "/app/coracao" },
-      openGraph: { title, description, url: "/app/coracao", images: [IMAGE] },
+      openGraph: { type: "website", siteName: "Letraria", locale: "pt_BR", title, description, url: "/app/coracao", images: [IMAGE] },
       twitter: { title, description, images: [IMAGE] },
     });
   });
