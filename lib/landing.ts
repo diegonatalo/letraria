@@ -56,7 +56,7 @@ export const STEPS: Step[] = [
   },
   {
     title: "Veja o zoom",
-    text: "A tela começa num detalhe, uma estrela ou um olhar, e se afasta devagar até mostrar a obra inteira.",
+    text: "A tela começa no centro da pintura, bem de perto, e se afasta devagar até mostrar a obra inteira.",
   },
   {
     title: "Conheça a história",
