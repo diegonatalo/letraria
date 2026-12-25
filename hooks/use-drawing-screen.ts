@@ -1,4 +1,5 @@
 import { useCallback, useRef, useState, useSyncExternalStore } from "react";
+import { useFocusOnNavigation } from "@/hooks/use-focus-on-navigation";
 import { motionPause } from "@/hooks/use-motion-paused";
 import { createFrameGate, openingStart } from "@/lib/frame-gate";
 
@@ -34,6 +35,7 @@ export const useDrawingScreen = ({ end, replayFrom = 0 }: Options) => {
   const clockRef = useRef<Clock | null>(null);
   const skippedRef = useRef(false);
   const titleRef = useRef<HTMLHeadingElement>(null);
+  useFocusOnNavigation(titleRef);
   const [finished, setFinished] = useState(false);
   // Com movimento reduzido o desenho já nasce completo: não há introdução para pular nem repetir.
   const reduced = useSyncExternalStore(
