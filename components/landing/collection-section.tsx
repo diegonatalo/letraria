@@ -6,8 +6,10 @@ import { SHAPES, THUMB_ASPECT, featuredWorks, shortArtist } from "@/lib/landing"
 import { WORKS, workThumb } from "@/lib/works";
 
 const ROW =
-  "group flex min-h-12 items-baseline gap-3 border-b border-paper/8 py-3 text-paper transition hover:text-gold focus-visible:text-gold";
-const LEADER = "flex-1 -translate-y-1 border-b border-dotted border-paper/25 transition group-hover:border-gold/60";
+  "group flex min-h-12 items-baseline gap-3 border-b border-paper/8 py-3 text-paper transition hover:text-gold focus-visible:text-gold max-[374px]:grid max-[374px]:grid-cols-[auto_1fr] max-[374px]:gap-y-1";
+// Em telas de até 374px o crédito não cabe ao lado do título: vai para a linha de baixo, sem o pontilhado.
+const CREDIT = "font-mono text-xs text-stone max-[374px]:col-start-2 min-[375px]:whitespace-nowrap";
+const LEADER = "max-[374px]:hidden flex-1 -translate-y-1 border-b border-dotted border-paper/25 transition group-hover:border-gold/60";
 
 /** O acervo: parede com algumas obras e o catálogo completo. */
 export const CollectionSection = () => (
@@ -61,7 +63,7 @@ export const CollectionSection = () => (
               <span className="font-mono text-[11px] text-stone/80">{String(i + 1).padStart(2, "0")}</span>
               <span className="font-display text-[1.2rem]">{w.title}</span>
               <span aria-hidden className={LEADER} />
-              <span className="font-mono text-xs whitespace-nowrap text-stone">
+              <span className={CREDIT}>
                 {shortArtist(w.artist)}, {w.year}
               </span>
             </Link>
@@ -73,7 +75,7 @@ export const CollectionSection = () => (
               <span className="font-mono text-[11px] text-rose-300">{String(WORKS.length + i + 1).padStart(2, "0")}</span>
               <span className="font-display text-[1.2rem] italic">{s.title}</span>
               <span aria-hidden className={LEADER} />
-              <span className="font-mono text-xs whitespace-nowrap text-stone">{s.note}</span>
+              <span className={CREDIT}>{s.note}</span>
             </Link>
           </li>
         ))}
