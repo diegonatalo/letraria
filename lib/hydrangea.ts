@@ -1,9 +1,6 @@
 import { smoothstep, SWAY_AMP } from "./animation";
 import { clamp } from "./ascii";
-import {
-  buildStatics, type BouquetOf, CAM, type LeafStyle, LIGHT, MID, mix, PointBuffer, poseStatics, rotation,
-} from "./lily";
-import { mulberry32 } from "./random";
+import { CAM, type LeafStyle, LIGHT, MID, mix, type PointBuffer, rotation } from "./lily";
 import type { RGB } from "@/types";
 
 type Palette = {
@@ -13,28 +10,12 @@ type Palette = {
 
 const PALETTES = {
   blue: { a: [74, 118, 236], b: [140, 176, 250] },
-  skyBlue: { a: [96, 170, 244], b: [168, 214, 252] },
-  cobalt: { a: [40, 90, 214], b: [92, 142, 240] },
-  periwinkle: { a: [112, 128, 232], b: [168, 178, 248] },
-  navy: { a: [26, 52, 164], b: [70, 100, 214] },
-  ice: { a: [190, 220, 248], b: [232, 244, 254] },
-  turquoise: { a: [52, 150, 220], b: [110, 200, 240] },
 } satisfies Record<string, Palette>;
 
 // Cabeças esféricas (mopheads): posição, raio relativo e pose.
 export type HeadSpec = {
   x: number; y: number; z: number; size: number; yaw: number; pitch: number; roll: number; flat: number; pal: keyof typeof PALETTES;
 };
-
-const SPECS: HeadSpec[] = [
-  { x: 0.0, y: 0.82, z: 0.05, size: 1.1, yaw: 0.0, pitch: 0.3, roll: 0.2, flat: 1.0, pal: "cobalt" },
-  { x: -0.314, y: 0.7, z: 0.1, size: 1.0, yaw: -0.5, pitch: 0.2, roll: 1.0, flat: 0.85, pal: "periwinkle" },
-  { x: 0.325, y: 0.72, z: 0.08, size: 1.0, yaw: 0.5, pitch: 0.25, roll: 0.5, flat: 0.9, pal: "skyBlue" },
-  { x: -0.112, y: 0.54, z: 0.24, size: 0.95, yaw: -0.2, pitch: 0.1, roll: 2.0, flat: 0.8, pal: "ice" },
-  { x: 0.179, y: 0.52, z: 0.27, size: 0.9, yaw: 0.25, pitch: 0.1, roll: 0.8, flat: 0.85, pal: "navy" },
-  { x: -0.482, y: 0.5, z: 0.0, size: 0.82, yaw: -0.9, pitch: 0.1, roll: 0.3, flat: 0.9, pal: "turquoise" },
-  { x: 0.493, y: 0.52, z: 0.0, size: 0.82, yaw: 0.9, pitch: 0.15, roll: 1.4, flat: 0.8, pal: "periwinkle" },
-];
 
 const HEAD_R = 0.125; // raio da esfera de florzinhas
 const FLORETS = 34;
@@ -237,27 +218,4 @@ export function poseHead(f: Head, open: number, P: number, t: number, term: numb
       out.ch[j] = 0;
     }
   }
-}
-
-/** Gera o buquê de hortênsias: cabeças redondas, talos e folhas largas serrilhadas. */
-export function buildHydrangeas(seed = 21): BouquetOf<Head> {
-  const rnd = mulberry32(seed);
-  const ytop = Math.max(...SPECS.map((s) => s.y));
-  const flowers = SPECS.map((s, i) => buildHead(s, ytop, rnd, i));
-  const statics = buildStatics(flowers, ytop, rnd, LEAVES);
-  const capacity = statics.n + flowers.reduce((a, f) => a + f.n, 0);
-  const bq: BouquetOf<Head> = { flowers, statics, stems: flowers.length + 1, capacity, bounds: { xmin: 0, xmax: 0, ymin: 0, ymax: 0 } };
-
-  const tmp = new PointBuffer(capacity);
-  poseStatics(statics, 2, 0, new Float32Array(bq.stems), 0, tmp);
-  for (const f of flowers) poseHead(f, 1, 2, 0, 0, 0, tmp);
-  let xmin = Infinity, xmax = -Infinity, ymin = Infinity, ymax = -Infinity;
-  for (let i = 0; i < tmp.n; i++) {
-    xmin = Math.min(xmin, tmp.x[i]);
-    xmax = Math.max(xmax, tmp.x[i]);
-    ymin = Math.min(ymin, tmp.y[i]);
-    ymax = Math.max(ymax, tmp.y[i]);
-  }
-  bq.bounds = { xmin, xmax, ymin, ymax };
-  return bq;
 }

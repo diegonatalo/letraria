@@ -52,6 +52,11 @@ export const useDrawingScreen = ({ end, replayFrom = 0 }: Options) => {
     setFinished(false);
   }, [replayFrom]);
 
+  // O clique no desenho também repete, mas não desfaz a pausa: um toque sem querer não traz o movimento de volta.
+  const replayOnTap = useCallback(() => {
+    if (!motionPause.get()) replay();
+  }, [replay]);
+
   // "Pular a introdução": vai direto ao quadro final e leva o foco ao título, no rodapé.
   const skipIntro = useCallback(() => {
     const clock = clockRef.current;
@@ -151,5 +156,5 @@ export const useDrawingScreen = ({ end, replayFrom = 0 }: Options) => {
     [end],
   );
 
-  return { titleRef, reduced, done: finished || reduced, replay, skipIntro, begin, connect };
+  return { titleRef, reduced, done: finished || reduced, replay, replayOnTap, skipIntro, begin, connect };
 };

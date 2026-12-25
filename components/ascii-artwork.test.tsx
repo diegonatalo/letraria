@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { Activity } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AsciiArtwork } from "@/components/ascii-artwork";
+import { motionPause } from "@/hooks/use-motion-paused";
 
 // O jsdom não baixa imagens: este Image guarda cada instância para o teste disparar o erro.
 class FakeImage {
@@ -176,6 +177,21 @@ describe("AsciiArtwork", () => {
     await user.click(replay);
     expect(replay).toHaveFocus();
     expect(replay.closest("footer")).not.toHaveAttribute("inert");
+  });
+
+  it("clicar na pintura repete o zoom, mas não desfaz a pausa", async () => {
+    const { container } = render(<AsciiArtwork src="/obras/noite.jpg" title="A Noite Estrelada" credit="Van Gogh, 1889" />);
+    await userEvent.click(screen.getByRole("button", { name: "Pular a introdução" }));
+    const picture = container.querySelector("canvas")!;
+
+    act(() => motionPause.set(true));
+    await userEvent.click(picture);
+    expect(motionPause.get()).toBe(true);
+    expect(screen.queryByRole("button", { name: "Pular a introdução" })).not.toBeInTheDocument();
+
+    act(() => motionPause.set(false));
+    await userEvent.click(picture);
+    expect(screen.getByRole("button", { name: "Pular a introdução" })).toBeInTheDocument();
   });
 
   it("voltar a uma obra escondida (Activity) não baixa a pintura de novo nem reinicia o zoom", () => {

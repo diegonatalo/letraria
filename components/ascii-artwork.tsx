@@ -53,7 +53,7 @@ export const AsciiArtwork = ({ src, thumb, nav, title, credit, about, source }: 
   const imgRef = useRef<HTMLImageElement | null>(null);
   const loadedSrcRef = useRef<string | null>(null);
   // Repetir pula a introdução: a moldura já está pronta, só o zoom recomeça.
-  const { titleRef, reduced, done, replay, skipIntro, begin, connect } = useDrawingScreen({ end: END, replayFrom: INTRO });
+  const { titleRef, reduced, done, replay, replayOnTap, skipIntro, begin, connect } = useDrawingScreen({ end: END, replayFrom: INTRO });
   const [ready, setReady] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -332,7 +332,7 @@ export const AsciiArtwork = ({ src, thumb, nav, title, credit, about, source }: 
           nem o Tab nem o cursor do leitor de tela saem dele. */}
       <BackLink inert={aboutOpen} />
       {!done && <SkipIntroButton inert={aboutOpen} onSkip={skipIntro} />}
-      <div ref={boxRef} inert={aboutOpen} className="relative min-h-0 flex-1" onClick={reduced ? undefined : replay}>
+      <div ref={boxRef} inert={aboutOpen} className="relative min-h-0 flex-1" onClick={reduced ? undefined : replayOnTap}>
         {/* O canvas WebGL é criado no efeito de desenho, dentro deste contêiner. */}
         <div ref={glHostRef} aria-hidden />
         <canvas ref={canvasRef} className="absolute left-0 top-0" aria-label={`${title} em arte ASCII animada`} role="img" />

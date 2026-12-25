@@ -42,7 +42,7 @@ Arte ASCII colorida e animada: pinturas que se revelam com zoom, formas que se d
 - **Coração de palavras.** Um contorno de coração se desenha e se preenche com "TE AMO", "CARINHO", "ABRAÇO" e outras palavras; pronto, ele pulsa.
 - **Buquê de lírios.** Em `/app/lirios`, oito lírios em 3D crescem, se abrem um a um e balançam; o mouse ou o toque afasta as letras, que voltam com mola.
 - **Buquê de flores.** Em `/app/buque`, cinco flores grandes se abrem uma a uma entre margaridas e folhas, com a animação dos lírios, mas sem o efeito do mouse.
-- **Navegação entre obras.** Setas levam à obra anterior e à próxima. Pausa, tela cheia e "Repetir" ficam à mão desde o início; clicar na tela também repete.
+- **Navegação entre obras.** Setas levam à obra anterior e à próxima. Pausa, tela cheia e "Repetir" ficam à mão; clicar na tela também repete, menos na pausa.
 
 ## Demonstração
 
