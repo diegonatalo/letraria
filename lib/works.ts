@@ -126,7 +126,7 @@ export const WORKS: Work[] = [
     description: "O porto de Le Havre em névoa, o quadro que deu nome ao Impressionismo.",
     source: commons("Monet - Impression, Sunrise.jpg"),
     about: [
-      "Monet pintou o quadro em 1872, no porto de Le Havre, sua cidade natal, na França. Foi uma das seis telas que fez do porto em horários e pontos de vista diferentes. Em 2014, astrônomos cruzaram a posição do Sol, a maré e o clima e concluíram que a cena foi pintada na manhã de 13 de novembro de 1872, por volta das 7h35. O quadro está no Museu Marmottan Monet, em Paris.",
+      "Monet pintou o quadro em 1872, no porto de Le Havre, cidade onde ele cresceu, na França. Foi uma das seis telas que fez do porto em horários e pontos de vista diferentes. Em 2014, astrônomos cruzaram a posição do Sol, a maré e o clima e concluíram que a cena foi pintada na manhã de 13 de novembro de 1872, por volta das 7h35. O quadro está no Museu Marmottan Monet, em Paris.",
       "Em vez de detalhar barcos e chaminés, Monet registra a impressão do momento: a luz laranja do sol sobre a água e a névoa que dissolve as formas. É essa atenção à luz e à atmosfera, mais do que ao contorno, que marcou o novo estilo.",
       "O título foi mostrado na exposição de abril de 1874 e inspirou o nome do movimento: na crítica do jornal Le Charivari, Louis Leroy usou \"Impressionismo\" para descrever o estilo, citando o quadro de Monet. A obra foi roubada do museu em 1985 e recuperada em 1990.",
     ],
