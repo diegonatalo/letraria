@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { AsciiLogo } from "@/components/ascii-logo";
 import { AsciiRain } from "@/components/ascii-rain";
 import { AsciiThumb } from "@/components/ascii-thumb";
+import { GalleryTitle } from "@/components/gallery-title";
 import { PauseButton } from "@/components/pause-button";
 import { insideHeart } from "@/lib/heart";
 import { WORKS, workThumb } from "@/lib/works";
@@ -120,7 +120,7 @@ export const GalleryScreen = () => {
       <AsciiRain className="pointer-events-none absolute inset-x-0 top-0 h-[28rem] w-full opacity-25 [mask-image:linear-gradient(to_bottom,black,transparent)]" />
       <main id="conteudo" className="relative z-10 mx-auto flex max-w-6xl flex-col px-5 py-12 sm:px-6">
         <header className="mb-14 pt-4">
-          <AsciiLogo />
+          <GalleryTitle />
           <p className="mt-6 font-display text-2xl text-slate-100 sm:text-3xl">Pinturas escritas com letras.</p>
           <p className="mt-3 max-w-xl text-slate-400">
             Obras clássicas e formas desenhadas em arte ASCII colorida e animada. Escolha uma e veja o zoom revelar tudo.

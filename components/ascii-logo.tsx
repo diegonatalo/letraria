@@ -1,3 +1,5 @@
+import type { RefObject } from "react";
+
 const GLYPHS: Record<string, string[]> = {
   L: ["#    ", "#    ", "#    ", "#    ", "#####"],
   E: ["#####", "#    ", "#### ", "#    ", "#####"],
@@ -24,9 +26,14 @@ const LOGO = render(TEXT);
 // No celular a palavra inteira ficaria com letras de ~5px; em duas linhas, elas dobram de tamanho.
 const LOGO_STACKED = `${render(TEXT.slice(0, 4))}\n\n${render(TEXT.slice(4))}`;
 
-export const AsciiLogo = ({ className = "" }: { className?: string }) => {
+type Props = {
+  /** Quem leva o foco ao título ao chegar por um link do app. */
+  titleRef?: RefObject<HTMLHeadingElement | null>;
+};
+
+export const AsciiLogo = ({ titleRef }: Props) => {
   return (
-    <h1 aria-label="Letraria" className={className}>
+    <h1 ref={titleRef} tabIndex={-1} aria-label="Letraria" className="outline-none">
       <pre
         aria-hidden
         className="gold-text hidden font-mono text-[min(18px,calc((100vw-2.5rem)/63))] font-bold leading-[1.1] sm:inline-block"

@@ -73,7 +73,7 @@ test("pelo teclado, o foco vai para o título de cada tela aberta por um link", 
   await expect(title(page, "A Noite Estrelada")).toBeFocused();
 
   await page.getByRole("link", { name: "Galeria", exact: true }).press("Enter");
-  await expect(title(page, "Letraria")).toBeVisible();
+  await expect(title(page, "Letraria")).toBeFocused();
   await page.getByRole("link", { name: /Coração/ }).press("Enter");
   await expect(title(page, "Coração")).toBeFocused();
 });
