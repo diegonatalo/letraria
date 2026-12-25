@@ -65,7 +65,7 @@ const red = (t: number): [number, number, number] => {
 export const AsciiHeart = () => {
   const boxRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const { titleRef, reduced, done, replay, skipIntro, connect } = useDrawingScreen({ end: END });
+  const { titleRef, reduced, done, replay, replayOnTap, skipIntro, connect } = useDrawingScreen({ end: END });
 
   useEffect(() => {
     const box = boxRef.current!;
@@ -328,7 +328,7 @@ export const AsciiHeart = () => {
   return (
     <div className="relative flex h-full w-full flex-col">
       {!done && <SkipIntroButton onSkip={skipIntro} />}
-      <div ref={boxRef} className="relative min-h-0 flex-1" onClick={reduced ? undefined : replay}>
+      <div ref={boxRef} className="relative min-h-0 flex-1" onClick={reduced ? undefined : replayOnTap}>
         <canvas ref={canvasRef} className="block" aria-label="Um coração desenhado com palavras de amor e carinho" role="img" />
       </div>
       {/* Visível e clicável desde o início: dá para pausar sem esperar a introdução. */}
