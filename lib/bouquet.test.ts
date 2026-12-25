@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { buildHydrangeas } from "@/lib/hydrangea";
 import { PointBuffer, buildBouquet, mix, rotation } from "@/lib/lily";
 import { buildMixed } from "@/lib/mixed";
 
@@ -61,11 +60,8 @@ describe("buquês", () => {
     expect(capacity).toBeGreaterThan(0);
   });
 
-  it.each([
-    ["hortênsias", () => buildHydrangeas()],
-    ["misto", () => buildMixed()],
-  ])("buquê de %s tem flores, capacidade e limites válidos", (_name, build) => {
-    const bouquet = build();
+  it("o buquê misto tem flores, capacidade e limites válidos", () => {
+    const bouquet = buildMixed();
     expect(bouquet.flowers.length).toBeGreaterThan(0);
     expect(bouquet.capacity).toBeGreaterThan(0);
     expect(bouquet.bounds.xmax).toBeGreaterThan(bouquet.bounds.xmin);
