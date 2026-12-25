@@ -1,7 +1,8 @@
-import { act, render } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AsciiPainting } from "@/components/ascii-painting";
 import { AsciiThumb } from "@/components/ascii-thumb";
+import { motionPause } from "@/hooks/use-motion-paused";
 import { IMAGE_FAILED, NEAR_SCREEN } from "@/lib/ascii";
 
 // O jsdom não baixa imagens nem tem IntersectionObserver: os dois são simulados.
@@ -172,5 +173,60 @@ describe("AsciiPainting com movimento reduzido", () => {
     run();
     run();
     expect(frames).toHaveLength(1);
+  });
+});
+
+describe("AsciiThumb com Pausar animação", () => {
+  const frames = new Map<number, FrameRequestCallback>();
+
+  beforeEach(() => {
+    FakeImage.made = [];
+    FakeObserver.made = [];
+    frames.clear();
+    let id = 0;
+    vi.stubGlobal("Image", FakeImage);
+    vi.stubGlobal("IntersectionObserver", FakeObserver);
+    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+    vi.stubGlobal("requestAnimationFrame", (cb: FrameRequestCallback) => {
+      frames.set(++id, cb);
+      return id;
+    });
+    vi.stubGlobal("cancelAnimationFrame", (handle: number) => frames.delete(handle));
+    fakeCtx();
+  });
+  afterEach(() => {
+    act(() => motionPause.set(false));
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  const renderCard = () => {
+    render(
+      <a href="#o-grito">
+        <AsciiThumb src="/obras/o-grito-thumb.jpg" />
+      </a>,
+    );
+    loaders()[0].enter();
+    act(() => FakeImage.made[0].onload?.());
+    return screen.getByRole("link");
+  };
+
+  it("com a pausa ligada, focar o cartão não começa a cintilação", () => {
+    motionPause.set(true);
+    const card = renderCard();
+    act(() => card.focus());
+    expect(frames.size).toBe(0);
+  });
+
+  it("pausar para a cintilação em andamento, e continuar a retoma", () => {
+    const card = renderCard();
+    act(() => card.focus());
+    expect(frames.size).toBe(1);
+    act(() => motionPause.set(true));
+    expect(frames.size).toBe(0);
+    act(() => motionPause.set(false));
+    expect(frames.size).toBe(1);
+    act(() => card.blur());
+    expect(frames.size).toBe(0);
   });
 });
