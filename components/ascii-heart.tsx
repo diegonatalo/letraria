@@ -48,7 +48,7 @@ const OUTLINE_START = 0.3; // s
 const OUTLINE_TIME = 3.6;
 const FILL_START = 3.4;
 const FILL_TIME = 7.5;
-const END = FILL_START + FILL_TIME + 0.5; // segundos até o coração pronto (o rodapé aparece)
+const END = FILL_START + FILL_TIME + 0.5; // segundos até o coração pronto
 
 const SHAPE_BTN =
   "inline-flex items-center gap-2 rounded-full border border-rose-900 px-4 py-1.5 font-mono text-xs text-rose-200 transition hover:border-rose-300 hover:text-rose-100 aria-pressed:border-rose-300 aria-pressed:text-rose-100";
@@ -331,11 +331,8 @@ export const AsciiHeart = () => {
       <div ref={boxRef} className="relative min-h-0 flex-1" onClick={reduced ? undefined : replay}>
         <canvas ref={canvasRef} className="block" aria-label="Um coração desenhado com palavras de amor e carinho" role="img" />
       </div>
-      <footer
-        // Esmaecido durante a introdução, mas nunca inerte: o título e os botões ficam no Tab e no
-        // leitor de tela desde o início, e o rodapé aparece assim que algo dentro dele recebe o foco.
-        className={`flex items-center justify-between gap-4 px-4 py-3 transition-opacity duration-1000 sm:px-6 ${done ? "opacity-100" : "pointer-events-none opacity-0 focus-within:pointer-events-auto focus-within:opacity-100"}`}
-      >
+      {/* Visível e clicável desde o início: dá para pausar sem esperar a introdução. */}
+      <footer className="flex items-center justify-between gap-4 px-4 py-3 sm:px-6">
         <div>
           <h1 ref={titleRef} tabIndex={-1} className="font-display text-xl leading-tight text-rose-100 outline-none sm:text-2xl">
             Coração

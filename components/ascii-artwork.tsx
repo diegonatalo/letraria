@@ -114,7 +114,8 @@ export const AsciiArtwork = ({ src, thumb, nav, title, credit, about, source }: 
   const retryLoad = useCallback(() => {
     setLoadFailed(false);
     setAttempt((n) => n + 1);
-  }, []);
+    titleRef.current?.focus(); // o botão "Tentar de novo" some
+  }, [titleRef]);
 
   useEffect(() => {
     if (!ready) return;
@@ -362,11 +363,10 @@ export const AsciiArtwork = ({ src, thumb, nav, title, credit, about, source }: 
           </div>
         )}
       </div>
+      {/* Visível e clicável desde o início: dá para pausar ou seguir para outra obra sem esperar a introdução. */}
       <footer
-        // Esmaecido durante a introdução, mas nunca inerte: o título e os controles ficam no Tab e no
-        // leitor de tela desde o início, e o rodapé aparece assim que algo dentro dele recebe o foco.
         inert={aboutOpen}
-        className={`flex flex-col gap-3 px-4 pb-4 pt-2 transition-opacity duration-1000 sm:flex-row sm:items-center sm:justify-between sm:px-6 ${done ? "opacity-100" : "pointer-events-none opacity-0 focus-within:pointer-events-auto focus-within:opacity-100"}`}
+        className="flex flex-col gap-3 px-4 pb-4 pt-2 sm:flex-row sm:items-center sm:justify-between sm:px-6"
       >
         <div className="min-w-0">
           <h1 ref={titleRef} tabIndex={-1} className="font-display text-xl leading-tight text-gold-light outline-none sm:text-2xl">

@@ -43,7 +43,7 @@ describe("AsciiHeart", () => {
     vi.restoreAllMocks();
   });
 
-  it("com movimento reduzido, o rodapé aparece de cara e um clique no coração não o esconde", async () => {
+  it("com movimento reduzido, não há introdução, e um clique no coração não a começa", async () => {
     stubMotion(true);
     render(<AsciiHeart />);
     const footer = screen.getByRole("heading", { name: "Coração" }).closest("footer")!;
@@ -53,26 +53,24 @@ describe("AsciiHeart", () => {
 
     await userEvent.click(screen.getByRole("img", { name: /coração desenhado/ }));
     expect(footer).not.toHaveAttribute("inert");
-    expect(footer).toHaveClass("opacity-100");
+    expect(screen.queryByRole("button", { name: "Pular a introdução" })).not.toBeInTheDocument();
   });
 
-  it("com animação, o rodapé esmaece na introdução mas nunca fica inerte, e tem Pausar e Repetir", () => {
+  it("com animação, o rodapé tem Pausar e Repetir desde o início", () => {
     stubMotion(false);
     render(<AsciiHeart />);
     const footer = screen.getByRole("heading", { name: "Coração" }).closest("footer")!;
     expect(footer).not.toHaveAttribute("inert");
-    expect(footer).toHaveClass("opacity-0", "focus-within:opacity-100");
     expect(screen.getByRole("button", { name: /Repetir/ })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Pausar animação" })).toHaveAttribute("aria-pressed", "false");
   });
 
-  it("Pular a introdução mostra o rodapé e leva o foco ao título", async () => {
+  it("Pular a introdução termina a introdução e leva o foco ao título", async () => {
     stubMotion(false);
     render(<AsciiHeart />);
     await userEvent.click(screen.getByRole("button", { name: "Pular a introdução" }));
     const title = screen.getByRole("heading", { name: "Coração" });
     expect(title).toHaveFocus();
-    expect(title.closest("footer")).toHaveClass("opacity-100");
     expect(screen.queryByRole("button", { name: "Pular a introdução" })).not.toBeInTheDocument();
   });
 

@@ -37,8 +37,6 @@ const frameAfter = (ms: number) => {
 /** Só existe durante a introdução. */
 const skipButton = () => screen.queryByRole("button", { name: "Pular a introdução" });
 
-const footer = (name: string) => screen.getByRole("heading", { name }).closest("footer");
-
 /** Põe a aba em segundo plano ou de volta à frente, como o navegador faz. */
 const setHidden = (hidden: boolean) => {
   vi.spyOn(document, "hidden", "get").mockReturnValue(hidden);
@@ -102,17 +100,28 @@ describe.each(SCREENS)("$name", ({ name, screen: ui, replay }) => {
     vi.restoreAllMocks();
   });
 
+  it("o rodapé, com título e controles, fica visível e clicável desde o início da introdução", () => {
+    render(ui);
+    loadImage();
+    frameAfter(100);
+    expect(skipButton()).toBeInTheDocument();
+    const footer = screen.getByRole("heading", { name }).closest("footer")!;
+    expect(footer).not.toHaveAttribute("inert");
+    expect(footer.className).not.toMatch(/opacity-0|pointer-events-none/);
+    expect(footer).toContainElement(screen.getByRole("button", { name: "Pausar animação" }));
+  });
+
   it("aberta com a pausa ligada, já nasce pronta, e Repetir recomeça", async () => {
     motionPause.set(true);
     render(ui);
     loadImage();
     expect(frameAfter(0)).toBeGreaterThan(500);
-    expect(footer(name)).toHaveClass("opacity-100");
+    expect(skipButton()).not.toBeInTheDocument();
 
     await userEvent.click(screen.getByRole("button", { name: replay }));
     expect(motionPause.get()).toBe(false);
     frameAfter(16);
-    expect(footer(name)).toHaveClass("opacity-0");
+    expect(skipButton()).toBeInTheDocument();
   });
 
   it("tirar a pausa segue do quadro final", () => {
@@ -123,7 +132,7 @@ describe.each(SCREENS)("$name", ({ name, screen: ui, replay }) => {
     now += LONG;
     act(() => motionPause.set(false));
     expect(frameAfter(16)).toBeGreaterThan(ready * 0.9);
-    expect(footer(name)).toHaveClass("opacity-100");
+    expect(skipButton()).not.toBeInTheDocument();
   });
 
   it("voltar à tela escondida (Activity) não recomeça a animação", () => {
@@ -142,13 +151,13 @@ describe.each(SCREENS)("$name", ({ name, screen: ui, replay }) => {
     const { rerender } = render(<Activity mode="visible">{ui}</Activity>);
     loadImage();
     frameAfter(100);
-    expect(footer(name)).toHaveClass("opacity-0");
+    expect(skipButton()).toBeInTheDocument();
 
     rerender(<Activity mode="hidden">{ui}</Activity>);
     act(() => motionPause.set(true));
     rerender(<Activity mode="visible">{ui}</Activity>);
     expect(frameAfter(0)).toBeGreaterThan(500);
-    expect(footer(name)).toHaveClass("opacity-100");
+    expect(skipButton()).not.toBeInTheDocument();
   });
 
   it("aberta numa aba em segundo plano, a introdução espera a aba aparecer", () => {
