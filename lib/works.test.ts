@@ -35,6 +35,14 @@ describe("WORKS", () => {
     }
   });
 
+  it("toda obra diz a licença declarada na fonte e o dia da consulta", () => {
+    for (const work of WORKS) {
+      expect(work.license, work.slug).toBe("Public domain");
+      expect(work.checkedAt, work.slug).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      expect(Date.parse(work.checkedAt), work.slug).not.toBeNaN();
+    }
+  });
+
   it("cada obra tem imagem e miniatura em public/", () => {
     for (const work of WORKS) {
       expect(existsSync(publicFile(workImage(work))), workImage(work)).toBe(true);

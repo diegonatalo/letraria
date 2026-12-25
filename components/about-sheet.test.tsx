@@ -1,6 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
+import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { AboutSheet } from "@/components/about-sheet";
 
@@ -13,15 +14,14 @@ const Harness = ({ source = "https://commons.wikimedia.org/x" }: { source?: stri
     <>
       <button onClick={() => setOpen(true)}>Sobre a obra</button>
       <button>Fora do painel</button>
-      {open && (
-        <AboutSheet
-          title="A Noite Estrelada"
-          credit="Van Gogh, 1889"
-          about={ABOUT}
-          source={source}
-          onClose={() => setOpen(false)}
-        />
-      )}
+      <AboutSheet
+        open={open}
+        title="A Noite Estrelada"
+        credit="Van Gogh, 1889"
+        about={ABOUT}
+        source={source}
+        onClose={() => setOpen(false)}
+      />
     </>
   );
 };
@@ -34,6 +34,15 @@ const open = async () => {
 };
 
 describe("AboutSheet", () => {
+  it("fechado, o texto já está no HTML do servidor, escondido", () => {
+    const html = renderToString(<Harness />);
+    for (const text of ABOUT) expect(html).toContain(`<p>${text}</p>`);
+    render(<Harness />);
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(screen.getByText(ABOUT[0])).not.toBeVisible();
+    expect(document.body).toHaveFocus();
+  });
+
   it("abre com o foco no botão Fechar e mostra as seções", async () => {
     await open();
     const dialog = screen.getByRole("dialog", { name: "Sobre A Noite Estrelada" });

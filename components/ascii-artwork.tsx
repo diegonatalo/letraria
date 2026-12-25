@@ -6,20 +6,17 @@ import { AboutSheet } from "@/components/about-sheet";
 import { BackLink } from "@/components/back-link";
 import { PauseButton } from "@/components/pause-button";
 import { SkipIntroButton } from "@/components/skip-intro-button";
-import { motionPause, useMotionPaused } from "@/hooks/use-motion-paused";
+import { useDrawingScreen } from "@/hooks/use-drawing-screen";
+import { FRAME_X, FRAME_Y, artGrid } from "@/lib/art-grid";
 import { BG_SHADE, FONT, charFor, clamp, glyphBoost } from "@/lib/ascii";
-import { createFrameGate, openingStart } from "@/lib/frame-gate";
 import { createGlArt } from "@/lib/gl-art";
-
-const MAX_ROWS = 130; // limita a grade em obras verticais
+import { adjustBrightness, luminance } from "@/lib/painting";
 
 const ZOOM_START = 16;
 const INTRO = 1.8; // segundos: a moldura se desenha e a pintura surge
 const DELAY = 0.4; // segundos parado no zoom máximo, depois da introdução
 const DURATION = 7; // segundos até a obra completa
 const END = INTRO + DELAY + DURATION; // segundos até o quadro final
-const FRAME_X = 5; // espessura da moldura em células (as células são ~0,6x mais estreitas que altas)
-const FRAME_Y = 3;
 // Sem WebGL2, cada quadro do canvas 2D redesenha dezenas de milhares de glifos: terminado o zoom,
 // a ondulação e a cintilação seguem a ~15 fps em vez de 60.
 const FALLBACK_IDLE_MS = 66;
@@ -27,9 +24,6 @@ const FALLBACK_IDLE_MS = 66;
 const easeInOutSine = (t: number) => 0.5 - Math.cos(Math.PI * t) / 2; // senoidal: mais suave nas pontas e sem arrastar no começo
 
 type Neighbor = { href: string; title: string };
-
-/** O que o efeito de desenho expõe aos botões: o relógio (parado na pausa), um quadro avulso e a pausa. */
-type Control = { clock: () => number; redraw: () => void; setPaused: (paused: boolean) => void };
 
 const ICON = "h-4 w-4 fill-none stroke-current stroke-2 [stroke-linecap:round] [stroke-linejoin:round]";
 const ROUND_BTN =
@@ -58,23 +52,14 @@ export const AsciiArtwork = ({ src, thumb, nav, title, credit, about, source }: 
   const glHostRef = useRef<HTMLDivElement>(null);
   const imgRef = useRef<HTMLImageElement | null>(null);
   const loadedSrcRef = useRef<string | null>(null);
-  const startRef = useRef(0);
-  const controlRef = useRef<Control | null>(null);
-  const titleRef = useRef<HTMLHeadingElement>(null);
-  const paused = useMotionPaused();
+  // Repetir pula a introdução: a moldura já está pronta, só o zoom recomeça.
+  const { titleRef, reduced, done, replay, skipIntro, begin, connect } = useDrawingScreen({ end: END, replayFrom: INTRO });
   const [ready, setReady] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   // Vira false se o navegador derrubar o contexto WebGL: a obra segue no canvas 2D.
   const [useGl, setUseGl] = useState(true);
-  const [done, setDone] = useState(false);
   const [aboutOpen, setAboutOpen] = useState(false);
-  // Com movimento reduzido a obra já nasce completa: o rodapé aparece de cara e não há zoom para repetir.
-  const reduced = useSyncExternalStore(
-    () => () => {},
-    () => window.matchMedia("(prefers-reduced-motion: reduce)").matches,
-    () => false,
-  );
   // iPhone/Safari não oferece tela cheia em páginas: nesse caso o botão nem aparece.
   const canFullscreen = useSyncExternalStore(
     () => () => {},
@@ -91,30 +76,6 @@ export const AsciiArtwork = ({ src, thumb, nav, title, credit, about, source }: 
     () => false,
   );
   const closeAbout = useCallback(() => setAboutOpen(false), []);
-
-  // Repetir pula a introdução: a moldura já está pronta, só o zoom recomeça. Repetir também tira a pausa.
-  // O rodapé não fica inerte: o foco continua no botão "Repetir o zoom".
-  const replay = useCallback(() => {
-    controlRef.current?.setPaused(false);
-    motionPause.set(false);
-    startRef.current = performance.now() - INTRO * 1000;
-    setDone(false);
-  }, []);
-
-  // "Pular a introdução": vai direto ao quadro final e leva o foco ao título, no rodapé.
-  const skipIntro = useCallback(() => {
-    const control = controlRef.current;
-    if (control) {
-      startRef.current = control.clock() - END * 1000;
-      control.redraw();
-    }
-    setDone(true);
-    titleRef.current?.focus();
-  }, []);
-
-  useEffect(() => {
-    controlRef.current?.setPaused(paused);
-  }, [paused]);
 
   const toggleFullscreen = useCallback(() => {
     const op = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
@@ -134,9 +95,7 @@ export const AsciiArtwork = ({ src, thumb, nav, title, credit, about, source }: 
       imgRef.current = img;
       loadedSrcRef.current = src;
       dimsRef.current = { w: img.naturalWidth, h: img.naturalHeight };
-      startRef.current = performance.now();
-      // Imagem nova: a introdução recomeça do zero, e o rodapé volta a esperar o fim do zoom.
-      setDone(false);
+      begin();
       setReady(true);
     };
     img.onerror = () => {
@@ -147,12 +106,13 @@ export const AsciiArtwork = ({ src, thumb, nav, title, credit, about, source }: 
       cancelled = true;
       img.onload = img.onerror = null;
     };
-  }, [src, attempt]);
+  }, [src, attempt, begin]);
 
   const retryLoad = useCallback(() => {
     setLoadFailed(false);
     setAttempt((n) => n + 1);
-  }, []);
+    titleRef.current?.focus(); // o botão "Tentar de novo" some
+  }, [titleRef]);
 
   useEffect(() => {
     if (!ready) return;
@@ -210,16 +170,10 @@ export const AsciiArtwork = ({ src, thumb, nav, title, credit, about, source }: 
       canvas.height = Math.round(H * dpr);
       canvas.style.width = `${W}px`;
       canvas.style.height = `${H}px`;
-      const ratio = 0.6; // largura/altura do glifo monoespaçado
-      totalCols = clamp(Math.floor(W / 6), 70, 230);
-      cols = Math.min(totalCols - 2 * FRAME_X, Math.floor((MAX_ROWS * aspect) / ratio));
-      totalCols = cols + 2 * FRAME_X;
-      rows = Math.round((cols * ratio) / aspect);
-      totalRows = rows + 2 * FRAME_Y;
-      fontPx = Math.min(W / (totalCols * ratio), H / totalRows);
-      ctx.font = `bold ${fontPx * dpr}px ${FONT}`;
-      cw = ctx.measureText("M").width / dpr;
-      ch = fontPx;
+      // A largura do glifo depende da fonte que o sistema tem: medida num tamanho grande, sem arredondamento.
+      ctx.font = `bold 100px ${FONT}`;
+      const glyphRatio = ctx.measureText("M").width / 100;
+      ({ cols, rows, totalCols, totalRows, fontPx, cw, ch } = artGrid({ width: W, height: H, aspect, glyphRatio }));
       frameX = (W - totalCols * cw) / 2;
       frameY = (H - totalRows * ch) / 2;
       offX = frameX + FRAME_X * cw;
@@ -227,49 +181,6 @@ export const AsciiArtwork = ({ src, thumb, nav, title, credit, about, source }: 
       overlayDirty = true;
       art?.layout({ width: W, height: H, dpr, originX: offX, originY: offY, cw, ch, cols, rows, fontPx });
     };
-    let raf = 0;
-    let idleTimer = 0;
-    let stoppedAt = 0;
-    const stopLoop = () => {
-      cancelAnimationFrame(raf);
-      clearTimeout(idleTimer);
-      raf = 0;
-      idleTimer = 0;
-    };
-    // Pausa com a aba oculta, a obra fora da tela ou o botão Pausar; ao voltar, o relógio segue de onde parou.
-    const gate = createFrameGate((running, pausedMs) => {
-      stopLoop();
-      if (!running) {
-        stoppedAt = performance.now();
-        return;
-      }
-      startRef.current += pausedMs;
-      if (!reduced) raf = requestAnimationFrame(frame);
-    });
-    startRef.current = openingStart(startRef.current, performance.now(), END * 1000, motionPause.get());
-    if (motionPause.get()) gate.set("paused", true, performance.now());
-    // Parado, um quadro avulso redesenha o mesmo instante (o relógio não anda).
-    const redraw = () => {
-      if (gate.running && !reduced) return; // o loop já desenha o próximo quadro
-      stopLoop();
-      raf = requestAnimationFrame(frame);
-    };
-    controlRef.current = {
-      clock: () => (gate.running ? performance.now() : stoppedAt),
-      redraw,
-      setPaused: (p) => gate.set("paused", p, performance.now()),
-    };
-    const onVisibility = () => gate.set("hidden", document.hidden, performance.now());
-    document.addEventListener("visibilitychange", onVisibility);
-    const io = new IntersectionObserver(([entry]) => gate.set("offscreen", !entry.isIntersecting, performance.now()));
-    io.observe(box);
-    layout();
-    // Com movimento reduzido a obra é um quadro parado: só redesenha quando o tamanho muda.
-    const ro = new ResizeObserver(() => {
-      layout();
-      if (reduced || !gate.running) redraw();
-    });
-    ro.observe(box);
 
     const sample = (u: number, v: number, out: number[]) => {
       const x = clamp(Math.floor(u * SRC_W), 0, SRC_W - 1);
@@ -325,19 +236,12 @@ export const AsciiArtwork = ({ src, thumb, nav, title, credit, about, source }: 
       }
     };
 
-    let finished = false;
     const acc = [0, 0, 0];
 
-    const frame = (now: number) => {
-      // Tempo parado com movimento reduzido: sem ondulação, cintilação nem brilho na moldura.
-      const t = reduced ? 0 : ((gate.running ? now : stoppedAt) - startRef.current) / 1000;
+    const draw = (t: number) => {
       const p = reduced ? 1 : clamp((t - INTRO - DELAY) / DURATION, 0, 1);
       const ip = reduced ? 1 : clamp(t / (INTRO * 0.8), 0, 1) * 1.1; // progresso da moldura (passa de 1 para fechar os cantos)
       const alpha = reduced ? 1 : clamp((t - INTRO * 0.6) / 0.9, 0, 1); // a pintura surge de dentro da moldura
-      if (p >= 1 && !finished) {
-        finished = true;
-        setDone(true);
-      } else if (p < 1) finished = false;
 
       const e = easeInOutSine(p);
       const z = Math.exp(Math.log(ZOOM_START) * (1 - e));
@@ -357,7 +261,6 @@ export const AsciiArtwork = ({ src, thumb, nav, title, credit, about, source }: 
           ctx.clearRect(0, 0, canvas.width / dpr, canvas.height / dpr);
           drawFrame(t, ip);
         }
-        if (!reduced && gate.running) raf = requestAnimationFrame(frame);
         return;
       }
 
@@ -383,10 +286,10 @@ export const AsciiArtwork = ({ src, thumb, nav, title, credit, about, source }: 
           let r = acc[0] / k;
           let g = acc[1] / k;
           let b = acc[2] / k;
-          let lum = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+          let lum = luminance(r, g, b);
           // Cintilação nas partes claras (estrelas, lua, janelas).
           const tw = lum > 0.55 ? 0.12 * Math.sin(t * 3 + i * 1.7 + j * 2.3) : 0;
-          lum = clamp(Math.pow(lum, 0.55) + tw, 0, 1);
+          lum = clamp(adjustBrightness(lum) + tw, 0, 1);
           // Fundo: a cor da célula escurecida mantém a pintura legível; o glifo vai por cima, vivo.
           const bgKey = ((r * BG_SHADE) << 16) | ((g * BG_SHADE) << 8) | (b * BG_SHADE);
           let bg = bgCache.get(bgKey);
@@ -412,33 +315,23 @@ export const AsciiArtwork = ({ src, thumb, nav, title, credit, about, source }: 
       }
       ctx.globalAlpha = 1;
       drawFrame(t, ip);
-      if (reduced || !gate.running) return;
-      if (p < 1) raf = requestAnimationFrame(frame);
-      else
-        idleTimer = window.setTimeout(() => {
-          idleTimer = 0;
-          raf = requestAnimationFrame(frame);
-        }, FALLBACK_IDLE_MS);
+      if (p >= 1) return FALLBACK_IDLE_MS;
     };
-    raf = requestAnimationFrame(frame);
+    const disconnect = connect({ box, layout, draw });
     return () => {
-      controlRef.current = null;
-      stopLoop();
-      ro.disconnect();
-      io.disconnect();
-      document.removeEventListener("visibilitychange", onVisibility);
+      disconnect();
       // Sai antes do dispose: o loseContext dele dispara o mesmo evento.
       glCanvas.removeEventListener("webglcontextlost", onContextLost);
       art?.dispose();
       glCanvas.remove();
     };
-  }, [ready, useGl]);
+  }, [ready, useGl, connect]);
   return (
     <div className="relative flex h-full w-full flex-col">
       {/* Com o painel "Sobre" aberto, o resto fica inerte (o "← Galeria", a obra e o rodapé):
           nem o Tab nem o cursor do leitor de tela saem dele. */}
       <BackLink inert={aboutOpen} />
-      {!(done || reduced) && <SkipIntroButton inert={aboutOpen} onSkip={skipIntro} />}
+      {!done && <SkipIntroButton inert={aboutOpen} onSkip={skipIntro} />}
       <div ref={boxRef} inert={aboutOpen} className="relative min-h-0 flex-1" onClick={reduced ? undefined : replay}>
         {/* O canvas WebGL é criado no efeito de desenho, dentro deste contêiner. */}
         <div ref={glHostRef} aria-hidden />
@@ -461,11 +354,10 @@ export const AsciiArtwork = ({ src, thumb, nav, title, credit, about, source }: 
           </div>
         )}
       </div>
+      {/* Visível e clicável desde o início: dá para pausar ou seguir para outra obra sem esperar a introdução. */}
       <footer
-        // Esmaecido durante a introdução, mas nunca inerte: o título e os controles ficam no Tab e no
-        // leitor de tela desde o início, e o rodapé aparece assim que algo dentro dele recebe o foco.
         inert={aboutOpen}
-        className={`flex flex-col gap-3 px-4 pb-4 pt-2 transition-opacity duration-1000 sm:flex-row sm:items-center sm:justify-between sm:px-6 ${done || reduced ? "opacity-100" : "pointer-events-none opacity-0 focus-within:pointer-events-auto focus-within:opacity-100"}`}
+        className="flex flex-col gap-3 px-4 pb-4 pt-2 sm:flex-row sm:items-center sm:justify-between sm:px-6"
       >
         <div className="min-w-0">
           <h1 ref={titleRef} tabIndex={-1} className="font-display text-xl leading-tight text-gold-light outline-none sm:text-2xl">
@@ -520,8 +412,8 @@ export const AsciiArtwork = ({ src, thumb, nav, title, credit, about, source }: 
         </div>
       </footer>
 
-      {about && aboutOpen && (
-        <AboutSheet title={title} credit={credit} about={about} thumb={thumb} source={source} onClose={closeAbout} />
+      {about && (
+        <AboutSheet open={aboutOpen} title={title} credit={credit} about={about} thumb={thumb} source={source} onClose={closeAbout} />
       )}
     </div>
   );

@@ -24,7 +24,7 @@ const stubCanvas = () => {
   const ctx = new Proxy({} as Record<string | symbol, unknown>, {
     get: (target, key) => {
       if (key in target) return target[key];
-      if (key === "measureText") return () => ({ width: 6 });
+      if (key === "measureText") return () => ({ width: 60 });
       if (key === "getImageData") return () => ({ data: new Uint8ClampedArray(48) });
       return () => {};
     },
@@ -74,6 +74,8 @@ describe("AsciiArtwork", () => {
     expect(last().src).toBe("/obras/noite.jpg");
     // A tentativa anterior foi descartada: um erro atrasado dela não volta a mostrar o aviso.
     expect(first.onerror).toBeNull();
+    // O botão sumiu: o foco vai para o título, não para o <body>.
+    expect(screen.getByRole("heading", { name: "A Noite Estrelada" })).toHaveFocus();
   });
 
   it("o botão de tela cheia diz quando vai sair dela", () => {
@@ -82,16 +84,15 @@ describe("AsciiArtwork", () => {
     Object.defineProperty(document, "fullscreenElement", { configurable: true, get: () => current });
     try {
       render(<AsciiArtwork src="/obras/noite.jpg" title="A Noite Estrelada" credit="Van Gogh, 1889" />);
-      // O rodapé fica inerte até a obra terminar; o botão já existe, só não recebe foco.
-      expect(screen.getByRole("button", { name: "Tela cheia", hidden: true })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Tela cheia" })).toBeInTheDocument();
 
       current = document.documentElement;
       act(() => document.dispatchEvent(new Event("fullscreenchange")));
-      expect(screen.getByRole("button", { name: "Sair da tela cheia", hidden: true })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Sair da tela cheia" })).toBeInTheDocument();
 
       current = null; // o Esc do navegador também sai da tela cheia
       act(() => document.dispatchEvent(new Event("fullscreenchange")));
-      expect(screen.getByRole("button", { name: "Tela cheia", hidden: true })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Tela cheia" })).toBeInTheDocument();
     } finally {
       delete (document as { fullscreenEnabled?: boolean }).fullscreenEnabled;
       delete (document as { fullscreenElement?: Element | null }).fullscreenElement;
@@ -107,8 +108,7 @@ describe("AsciiArtwork", () => {
     expect(canvas.parentElement).not.toHaveAttribute("inert");
     expect(back).not.toHaveAttribute("inert");
 
-    // O jsdom não aplica o inert, então dá para clicar no botão antes de a introdução terminar.
-    await user.click(screen.getByRole("button", { name: /Sobre a obra/, hidden: true }));
+    await user.click(screen.getByRole("button", { name: /Sobre a obra/ }));
     expect(screen.getByRole("dialog", { name: "Sobre A Noite Estrelada" })).toBeInTheDocument();
     expect(canvas.parentElement).toHaveAttribute("inert");
     expect(back).toHaveAttribute("inert");
@@ -118,7 +118,7 @@ describe("AsciiArtwork", () => {
     expect(canvas.parentElement).not.toHaveAttribute("inert");
     expect(back).not.toHaveAttribute("inert");
   });
-  it("com movimento reduzido, o rodapé aparece de cara e um clique na obra não o esconde", async () => {
+  it("com movimento reduzido, não há introdução, e um clique na obra não a começa", async () => {
     vi.stubGlobal("matchMedia", (query: string) => ({
       matches: query.includes("reduce"),
       media: query,
@@ -133,24 +133,39 @@ describe("AsciiArtwork", () => {
 
     await userEvent.click(screen.getByRole("img", { name: "A Noite Estrelada em arte ASCII animada" }));
     expect(footer).not.toHaveAttribute("inert");
-    expect(footer).toHaveClass("opacity-100");
+    expect(screen.queryByRole("button", { name: "Pular a introdução" })).not.toBeInTheDocument();
   });
 
-  it("com animação, o rodapé esmaece no zoom mas nunca fica inerte, e tem Pausar e Repetir", () => {
+  it("com animação, o rodapé tem Pausar e Repetir desde o início", () => {
     render(<AsciiArtwork src="/obras/noite.jpg" title="A Noite Estrelada" credit="Van Gogh, 1889" />);
     const footer = screen.getByRole("heading", { name: "A Noite Estrelada" }).closest("footer")!;
     expect(footer).not.toHaveAttribute("inert");
-    expect(footer).toHaveClass("opacity-0", "focus-within:opacity-100");
     expect(screen.getByRole("button", { name: "Repetir o zoom" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Pausar animação" })).toHaveAttribute("aria-pressed", "false");
   });
 
-  it("Pular a introdução mostra o rodapé e leva o foco ao título", async () => {
+  it("Pular a introdução termina a introdução e leva o foco ao título", async () => {
     render(<AsciiArtwork src="/obras/noite.jpg" title="A Noite Estrelada" credit="Van Gogh, 1889" />);
     await userEvent.click(screen.getByRole("button", { name: "Pular a introdução" }));
     const title = screen.getByRole("heading", { name: "A Noite Estrelada" });
     expect(title).toHaveFocus();
-    expect(title.closest("footer")).toHaveClass("opacity-100");
+    expect(screen.queryByRole("button", { name: "Pular a introdução" })).not.toBeInTheDocument();
+  });
+
+  it("pular enquanto a pintura carrega abre a obra já no quadro final", async () => {
+    stubCanvas();
+    const frames: FrameRequestCallback[] = [];
+    vi.stubGlobal("requestAnimationFrame", (cb: FrameRequestCallback) => frames.push(cb));
+    vi.stubGlobal("cancelAnimationFrame", () => {});
+    try {
+      render(<AsciiArtwork src="/obras/noite.jpg" title="A Noite Estrelada" credit="Van Gogh, 1889" />);
+      await userEvent.click(screen.getByRole("button", { name: "Pular a introdução" }));
+      act(() => last().onload?.());
+      act(() => frames.shift()!(performance.now()));
+      expect(screen.queryByRole("button", { name: "Pular a introdução" })).not.toBeInTheDocument();
+    } finally {
+      vi.restoreAllMocks();
+    }
   });
 
   it("Repetir o zoom mantém o foco no botão", async () => {

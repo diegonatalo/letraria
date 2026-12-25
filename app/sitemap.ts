@@ -3,7 +3,7 @@ import { SITE_URL } from "@/lib/site";
 import { WORKS } from "@/lib/works";
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const lastModified = new Date();
+  // Sem lastModified: a hora do pedido diria ao buscador que tudo mudou a cada visita.
   const routes = [
     "/",
     "/app",
@@ -12,5 +12,5 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/app/lirios",
     "/app/buque",
   ];
-  return routes.map((route) => ({ url: `${SITE_URL}${route}`, lastModified }));
+  return routes.map((route) => ({ url: `${SITE_URL}${route}` }));
 }

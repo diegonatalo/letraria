@@ -1,12 +1,14 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { motionPause } from "@/hooks/use-motion-paused";
 import { BG_SHADE, FONT, NEAR_SCREEN, charFor, clamp, drawImageFailed, glyphBoost } from "@/lib/ascii";
+import { adjustBrightness, luminance } from "@/lib/painting";
 
 const COLS = 72;
 const BG = "#02040a";
 
-/** Miniatura em ASCII: desenha a pintura uma vez e, com o mouse em cima do cartão, faz ela cintilar. */
+/** Miniatura em ASCII: desenha a pintura uma vez e, com o mouse em cima do cartão, faz ela cintilar (menos com "Pausar animação"). */
 export const AsciiThumb = ({ src }: { src: string }) => {
   const boxRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -78,9 +80,9 @@ export const AsciiThumb = ({ src }: { src: string }) => {
             r /= 4;
             g /= 4;
             b /= 4;
-            let lum = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+            let lum = luminance(r, g, b);
             if (live && lum > 0.55) lum += 0.12 * Math.sin(t * 3 + i * 1.7 + j * 2.3);
-            lum = clamp(Math.pow(clamp(lum, 0, 1), 0.55), 0, 1);
+            lum = adjustBrightness(clamp(lum, 0, 1));
             const x0 = i * cw;
             const y0 = offY + j * ch;
             ctx.fillStyle = color((r * BG_SHADE) & 0xf8, (g * BG_SHADE) & 0xf8, (b * BG_SHADE) & 0xf8);
@@ -116,19 +118,32 @@ export const AsciiThumb = ({ src }: { src: string }) => {
         render(now / 1000, true);
         raf = requestAnimationFrame(loop);
       };
+      let active = false; // com o mouse ou o foco no cartão
+      const update = () => {
+        const live = active && !motionPause.get() && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        if (live === raf > 0) return;
+        if (live) raf = requestAnimationFrame(loop);
+        else {
+          cancelAnimationFrame(raf);
+          raf = 0;
+          render(0, false);
+        }
+      };
       const start = () => {
-        if (!raf && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) raf = requestAnimationFrame(loop);
+        active = true;
+        update();
       };
       const stop = () => {
-        cancelAnimationFrame(raf);
-        raf = 0;
-        render(0, false);
+        active = false;
+        update();
       };
+      const unsubscribe = motionPause.subscribe(update);
       host.addEventListener("mouseenter", start);
       host.addEventListener("mouseleave", stop);
       host.addEventListener("focus", start);
       host.addEventListener("blur", stop);
       cleanup = () => {
+        unsubscribe();
         host.removeEventListener("mouseenter", start);
         host.removeEventListener("mouseleave", stop);
         host.removeEventListener("focus", start);

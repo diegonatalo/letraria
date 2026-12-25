@@ -65,7 +65,7 @@
     },
     {
       "title": "Sobre a obra",
-      "desc": "Ao fim do zoom, um painel traz o contexto, a mensagem e uma curiosidade da obra, com o link do arquivo na Wikimedia Commons."
+      "desc": "Um painel traz o contexto, a mensagem e uma curiosidade da obra, com o link do arquivo na Wikimedia Commons."
     },
     {
       "title": "Coração de palavras",
@@ -81,7 +81,7 @@
     },
     {
       "title": "Navegação entre obras",
-      "desc": "Setas levam à obra anterior e à próxima, com botões de tela cheia e \"Repetir\"; clicar na tela também revê o zoom ou o coração."
+      "desc": "Setas levam à obra anterior e à próxima. Pausa, tela cheia e \"Repetir\" ficam à mão desde o início; clicar na tela também repete."
     }
   ],
   "credits": [

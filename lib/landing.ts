@@ -1,4 +1,5 @@
-import type { Frame, Point } from "@/lib/painting";
+import { RAMP, charFor } from "@/lib/ascii";
+import { type Frame, type Point, adjustBrightness } from "@/lib/painting";
 import { WORKS, type Work } from "@/lib/works";
 
 /** Textos da landing (`/`). As seções ficam em `components/landing/`. */
@@ -126,5 +127,12 @@ export const RAMP_COLORS = [
   "#a78e5b", "#ba9b5c", "#cca75e", "#ddb462", "#ebc068", "#f5cf80", "#fde9b0",
 ];
 
-/** Onde começa a faixa de brilho de cada caractere, em %: 00, 07, 14... */
-export const rampStart = (index: number, total: number) => String(Math.floor((index * 100) / total)).padStart(2, "0");
+/**
+ * Brilho em que cada caractere passa a ser usado, em %: o do primeiro dos 256 tons de cinza que o
+ * escolhe, com a mesma curva do desenho.
+ */
+export const rampStart = (index: number) => {
+  let tone = 0;
+  while (tone < 255 && charFor(adjustBrightness(tone / 255)) !== RAMP[index]) tone++;
+  return String(Math.floor((tone / 255) * 100)).padStart(2, "0");
+};

@@ -1,12 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef } from "react";
 import { PauseButton } from "@/components/pause-button";
 import { SkipIntroButton } from "@/components/skip-intro-button";
-import { motionPause, useMotionPaused } from "@/hooks/use-motion-paused";
+import { useDrawingScreen } from "@/hooks/use-drawing-screen";
 import { easeInOut } from "@/lib/animation";
 import { FONT, clamp } from "@/lib/ascii";
-import { createFrameGate, openingStart } from "@/lib/frame-gate";
 import { insideHeart } from "@/lib/heart";
 import { mulberry32 } from "@/lib/random";
 
@@ -49,10 +48,7 @@ const OUTLINE_START = 0.3; // s
 const OUTLINE_TIME = 3.6;
 const FILL_START = 3.4;
 const FILL_TIME = 7.5;
-const END = FILL_START + FILL_TIME + 0.5; // segundos até o coração pronto (o rodapé aparece)
-
-/** O que o efeito de desenho expõe aos botões: o relógio (parado na pausa), um quadro avulso e a pausa. */
-type Control = { clock: () => number; redraw: () => void; setPaused: (paused: boolean) => void };
+const END = FILL_START + FILL_TIME + 0.5; // segundos até o coração pronto
 
 const SHAPE_BTN =
   "inline-flex items-center gap-2 rounded-full border border-rose-900 px-4 py-1.5 font-mono text-xs text-rose-200 transition hover:border-rose-300 hover:text-rose-100 aria-pressed:border-rose-300 aria-pressed:text-rose-100";
@@ -69,47 +65,13 @@ const red = (t: number): [number, number, number] => {
 export const AsciiHeart = () => {
   const boxRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const startRef = useRef(0);
-  const controlRef = useRef<Control | null>(null);
-  const titleRef = useRef<HTMLHeadingElement>(null);
-  const paused = useMotionPaused();
-  const [done, setDone] = useState(false);
-  // Com movimento reduzido o coração já nasce completo: o rodapé aparece de cara e não há o que repetir.
-  const reduced = useSyncExternalStore(
-    () => () => {},
-    () => window.matchMedia("(prefers-reduced-motion: reduce)").matches,
-    () => false,
-  );
-
-  // Repetir também tira a pausa. O rodapé não fica inerte: o foco continua no botão.
-  const replay = useCallback(() => {
-    controlRef.current?.setPaused(false);
-    motionPause.set(false);
-    startRef.current = performance.now();
-    setDone(false);
-  }, []);
-
-  // "Pular a introdução": vai direto ao coração pronto e leva o foco ao título, no rodapé.
-  const skipIntro = useCallback(() => {
-    const control = controlRef.current;
-    if (control) {
-      startRef.current = control.clock() - END * 1000;
-      control.redraw();
-    }
-    setDone(true);
-    titleRef.current?.focus();
-  }, []);
-
-  useEffect(() => {
-    controlRef.current?.setPaused(paused);
-  }, [paused]);
+  const { titleRef, reduced, done, replay, skipIntro, connect } = useDrawingScreen({ end: END });
 
   useEffect(() => {
     const box = boxRef.current!;
     const canvas = canvasRef.current!;
     const ctx = canvas.getContext("2d")!;
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    startRef.current = openingStart(startRef.current, performance.now(), END * 1000, motionPause.get());
 
     let cols = 0;
     let rows = 0;
@@ -263,55 +225,16 @@ export const AsciiHeart = () => {
         rowStart.push(Math.floor(rnd() * 12));
       }
     };
-    let raf = 0;
-    let stoppedAt = 0;
-    // Pausado pelo botão, o loop para; ao continuar, o relógio segue de onde parou.
-    const loop = createFrameGate((running, pausedMs) => {
-      cancelAnimationFrame(raf);
-      raf = 0;
-      if (!running) {
-        stoppedAt = performance.now();
-        return;
-      }
-      startRef.current += pausedMs;
-      if (!reduced) raf = requestAnimationFrame(frame);
-    });
-    if (motionPause.get()) loop.set("paused", true, performance.now());
-    // Parado, um quadro avulso redesenha o mesmo instante (o relógio não anda).
-    const redraw = () => {
-      if (loop.running && !reduced) return; // o loop já desenha o próximo quadro
-      cancelAnimationFrame(raf);
-      raf = requestAnimationFrame(frame);
-    };
-    controlRef.current = {
-      clock: () => (loop.running ? performance.now() : stoppedAt),
-      redraw,
-      setPaused: (p) => loop.set("paused", p, performance.now()),
-    };
-    layout();
-    // Com movimento reduzido (ou pausado) o coração é um quadro parado: só redesenha quando o tamanho muda.
-    const ro = new ResizeObserver(() => {
-      layout();
-      if (reduced || !loop.running) redraw();
-    });
-    ro.observe(box);
 
     const gx: number[] = [];
     const gy: number[] = [];
     const gs: string[] = [];
     const gc: string[] = [];
 
-    let finished = false;
-
-    const frame = (now: number) => {
-      const t = ((loop.running ? now : stoppedAt) - startRef.current) / 1000;
+    const draw = (t: number) => {
       const outP = reduced ? 1 : easeInOut(clamp((t - OUTLINE_START) / OUTLINE_TIME, 0, 1));
       const fillP = reduced ? 1 : easeInOut(clamp((t - FILL_START) / FILL_TIME, 0, 1));
       const end = reduced || t > END;
-      if (end && !finished) {
-        finished = true;
-        setDone(true);
-      } else if (!end) finished = false;
 
       // Batimento depois de pronto: dois pulsos curtos por ciclo, saindo do centro e chegando à borda.
       const beatAt = (r: number) => {
@@ -398,27 +321,18 @@ export const AsciiHeart = () => {
         ctx.fillStyle = gs[g];
         ctx.fillText(gc[g], gx[g], gy[g]);
       }
-      if (!reduced && loop.running) raf = requestAnimationFrame(frame);
     };
-    raf = requestAnimationFrame(frame);
-    return () => {
-      controlRef.current = null;
-      cancelAnimationFrame(raf);
-      ro.disconnect();
-    };
-  }, []);
+    return connect({ box, layout, draw });
+  }, [connect]);
 
   return (
     <div className="relative flex h-full w-full flex-col">
-      {!(done || reduced) && <SkipIntroButton onSkip={skipIntro} />}
+      {!done && <SkipIntroButton onSkip={skipIntro} />}
       <div ref={boxRef} className="relative min-h-0 flex-1" onClick={reduced ? undefined : replay}>
         <canvas ref={canvasRef} className="block" aria-label="Um coração desenhado com palavras de amor e carinho" role="img" />
       </div>
-      <footer
-        // Esmaecido durante a introdução, mas nunca inerte: o título e os botões ficam no Tab e no
-        // leitor de tela desde o início, e o rodapé aparece assim que algo dentro dele recebe o foco.
-        className={`flex items-center justify-between gap-4 px-4 py-3 transition-opacity duration-1000 sm:px-6 ${done || reduced ? "opacity-100" : "pointer-events-none opacity-0 focus-within:pointer-events-auto focus-within:opacity-100"}`}
-      >
+      {/* Visível e clicável desde o início: dá para pausar sem esperar a introdução. */}
+      <footer className="flex items-center justify-between gap-4 px-4 py-3 sm:px-6">
         <div>
           <h1 ref={titleRef} tabIndex={-1} className="font-display text-xl leading-tight text-rose-100 outline-none sm:text-2xl">
             Coração
