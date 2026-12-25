@@ -38,11 +38,11 @@ Arte ASCII colorida e animada: pinturas que se revelam com zoom, formas que se d
 
 - **Galeria.** A galeria (`/app`) reúne as obras em cartões com miniaturas em ASCII, que cintilam ao passar o mouse; um clique abre a animação.
 - **Onze obras clássicas.** Pinturas famosas viram texto colorido, com moldura dourada em ASCII. O zoom começa no centro e se afasta até mostrar a obra inteira.
-- **Sobre a obra.** Ao fim do zoom, um painel traz o contexto, a mensagem e uma curiosidade da obra, com o link do arquivo na Wikimedia Commons.
+- **Sobre a obra.** Um painel traz o contexto, a mensagem e uma curiosidade da obra, com o link do arquivo na Wikimedia Commons.
 - **Coração de palavras.** Um contorno de coração se desenha e se preenche com "TE AMO", "CARINHO", "ABRAÇO" e outras palavras; pronto, ele pulsa.
 - **Buquê de lírios.** Em `/app/lirios`, oito lírios em 3D crescem, se abrem um a um e balançam; o mouse ou o toque afasta as letras, que voltam com mola.
 - **Buquê de flores.** Em `/app/buque`, cinco flores grandes se abrem uma a uma entre margaridas e folhas, com a animação dos lírios, mas sem o efeito do mouse.
-- **Navegação entre obras.** Setas levam à obra anterior e à próxima, com botões de tela cheia e "Repetir"; clicar na tela também revê o zoom ou o coração.
+- **Navegação entre obras.** Setas levam à obra anterior e à próxima. Pausa, tela cheia e "Repetir" ficam à mão desde o início; clicar na tela também repete.
 
 ## Demonstração
 
@@ -72,7 +72,7 @@ A pintura é desenhada na GPU com WebGL2 puro (`lib/gl-art.ts`), o que mantém o
 
 ## Rodando localmente
 
-Requer [Node.js](https://nodejs.org) 20.9 ou superior e [pnpm](https://pnpm.io).
+Requer [Node.js](https://nodejs.org) 24 ou mais novo e [pnpm](https://pnpm.io).
 
 ```bash
 git clone https://github.com/diegonatalo/letraria.git
@@ -113,8 +113,9 @@ Eles conferem:
 - que a pintura grande da obra carrega e vira a arte ASCII, o redirecionamento dos endereços antigos e a 404 de uma obra que não existe;
 - a leitura: abrir uma obra pela galeria, passar para a próxima e voltar, abrir e fechar o painel "Sobre a obra" (com o foco no lugar certo) e a pausa da animação valendo para a visita toda;
 - as telas de desenho com a pausa ligada: já nascem prontas, com pixels desenhados de verdade e os controles clicáveis, e voltar a uma delas não recomeça a animação;
+- no celular, os controles acionáveis por toque durante a introdução e o zoom por pinça; e, pelo teclado, o foco no título a cada troca de tela;
 - a imagem de compartilhamento e o card grande em cada página;
-- o [axe](https://github.com/dequelabs/axe-core) (WCAG 2.1, níveis A e AA) na landing, na galeria, numa obra, no coração, no painel "Sobre a obra" e na 404, e essas telas a 320 px sem rolagem lateral.
+- o [axe](https://github.com/dequelabs/axe-core) (WCAG 2.1, níveis A e AA) na landing, na galeria, numa obra, no coração, nos dois buquês, no painel "Sobre a obra" e na 404, e essas telas a 320 px sem rolagem lateral.
 
 ## Estrutura
 
@@ -143,8 +144,13 @@ components/
 ├── ascii-logo.tsx           logotipo "LETRARIA" em caracteres
 ├── ascii-rain.tsx           chuva de letras do fundo da galeria
 └── back-link.tsx            botão "← Galeria"
+hooks/
+├── use-drawing-screen.ts    relógio das telas de desenho: introdução, pausa, Pular e Repetir
+├── use-focus-on-navigation.ts  foco no título ao trocar de tela
+└── use-motion-paused.ts     "Pausar animação", valendo para a visita toda
 lib/
 ├── ascii.ts                escala de caracteres e fonte compartilhadas
+├── art-grid.ts             grade da pintura e da moldura, na proporção exata da obra
 ├── gl-art.ts                renderizador WebGL2 da pintura (shader + atlas de glifos)
 ├── heart.ts                curva do coração
 ├── page-metadata.ts        metadados das páginas com título próprio, com a imagem de compartilhamento da raiz
@@ -152,6 +158,7 @@ lib/
 ├── random.ts               gerador pseudoaleatório com semente (mulberry32)
 ├── site.ts                 endereço público, nome e descrição do site
 └── works.ts                lista das obras (título, artista, ano, fonte e textos do painel "Sobre a obra")
+proxy.ts                    404 para endereços que não existem sob /app
 e2e/                        testes de ponta a ponta (Playwright) e a checagem do axe
 public/obras/               imagens reduzidas e miniaturas das obras
 docs/
@@ -164,9 +171,10 @@ docs/
 
 ## Como adicionar uma nova obra
 
-1. Baixe uma versão reduzida (de 1280 a 1920 px de largura) de uma obra em domínio público, por exemplo na [Wikimedia Commons](https://commons.wikimedia.org), e uma miniatura de 480 px.
+1. Baixe uma versão reduzida (de 1280 a 1920 px de largura) de uma obra em domínio público, por exemplo na [Wikimedia Commons](https://commons.wikimedia.org), e uma miniatura de 500 px.
 2. Salve as duas em `public/obras/<slug>.jpg` e `public/obras/<slug>-thumb.jpg`.
-3. Adicione a obra à lista `WORKS` em `lib/works.ts`, com `about` contendo três textos, nesta ordem: contexto, mensagem e curiosidade. Confira os fatos em fontes confiáveis antes de escrever.
+3. Adicione a obra à lista `WORKS` em `lib/works.ts`, com a licença que a página do arquivo declara (`license`), o dia da consulta (`checkedAt`) e `about` contendo três textos, nesta ordem: contexto, mensagem e curiosidade. Confira os fatos em fontes confiáveis antes de escrever.
+4. Inclua o slug em `MOVED_PAGES` (`lib/redirects.ts`) e no `matcher` do `proxy.ts`. Os testes acusam se faltar.
 
 A página, a galeria, o painel "Sobre a obra", os metadados e o sitemap saem dessa lista.
 
