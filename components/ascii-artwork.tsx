@@ -412,8 +412,8 @@ export const AsciiArtwork = ({ src, thumb, nav, title, credit, about, source }: 
         </div>
       </footer>
 
-      {about && aboutOpen && (
-        <AboutSheet title={title} credit={credit} about={about} thumb={thumb} source={source} onClose={closeAbout} />
+      {about && (
+        <AboutSheet open={aboutOpen} title={title} credit={credit} about={about} thumb={thumb} source={source} onClose={closeAbout} />
       )}
     </div>
   );

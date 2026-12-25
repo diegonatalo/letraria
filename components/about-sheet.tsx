@@ -9,6 +9,7 @@ const ROUND_BTN =
   "inline-flex h-9 w-9 items-center justify-center rounded-full border border-slate-700 text-slate-300 transition hover:border-gold hover:text-gold";
 
 type Props = {
+  open: boolean;
   title: string;
   credit: string;
   /** Um parágrafo por seção. */
@@ -21,10 +22,11 @@ type Props = {
 };
 
 /**
- * Painel "Sobre a obra". Montado só enquanto está aberto: prende o foco (Tab e Shift+Tab circulam
- * dentro dele), fecha com Esc ou com um clique fora e, ao fechar, devolve o foco a quem o abriu.
+ * Painel "Sobre a obra". Fechado, fica no HTML com `hidden`: o texto existe para buscadores e sem
+ * JavaScript, mas ninguém o vê nem chega a ele pelo teclado. Aberto, prende o foco (Tab e Shift+Tab
+ * circulam dentro dele), fecha com Esc ou com um clique fora e, ao fechar, devolve o foco a quem o abriu.
  */
-export const AboutSheet = ({ title, credit, about, thumb, source, onClose }: Props) => {
+export const AboutSheet = ({ open, title, credit, about, thumb, source, onClose }: Props) => {
   const closeRef = useRef<HTMLButtonElement>(null);
   const sheetRef = useRef<HTMLElement>(null);
   const onCloseRef = useRef(onClose);
@@ -34,6 +36,7 @@ export const AboutSheet = ({ title, credit, about, thumb, source, onClose }: Pro
   }, [onClose]);
 
   useEffect(() => {
+    if (!open) return;
     const opener = document.activeElement as HTMLElement | null;
     closeRef.current?.focus();
     const onKey = (e: KeyboardEvent) => {
@@ -56,10 +59,11 @@ export const AboutSheet = ({ title, credit, about, thumb, source, onClose }: Pro
       window.removeEventListener("keydown", onKey);
       opener?.focus();
     };
-  }, []);
+  }, [open]);
 
   return (
     <div
+      hidden={!open}
       className="sheet-backdrop absolute inset-0 z-20 flex justify-end bg-black/70 backdrop-blur-[2px] max-sm:items-end"
       onClick={onClose}
     >
@@ -74,7 +78,7 @@ export const AboutSheet = ({ title, credit, about, thumb, source, onClose }: Pro
         {thumb && (
           <div className="relative h-36 overflow-hidden">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={thumb} alt="" className="h-full w-full object-cover opacity-60" />
+            <img src={thumb} alt="" loading="lazy" className="h-full w-full object-cover opacity-60" />
             <div className="absolute inset-0 bg-gradient-to-t from-night-2 via-night-2/40 to-transparent" />
           </div>
         )}
