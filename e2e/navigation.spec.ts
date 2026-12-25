@@ -42,7 +42,8 @@ test("o endereço antigo na raiz redireciona para /app", async ({ page }) => {
 
 // sem conferir o console: o Chromium registra a própria resposta 404 como erro
 test("uma obra que não existe dá 404 e leva de volta à galeria", async ({ page }) => {
-  const response = await page.goto("/app/nao-existe");
+  // Endereço novo a cada vez: o Next guarda a resposta, e só o primeiro pedido mostra o status de verdade.
+  const response = await page.goto(`/app/nao-existe-${Date.now()}`);
   expect(response?.status()).toBe(404);
   await expect(title(page, "404")).toBeVisible();
   await expect(page.getByText("Essa página se perdeu entre as letras.")).toBeVisible();
@@ -63,6 +64,9 @@ for (const path of ["/", "/app", "/app/noite-estrelada", "/app/coracao", "/app/l
     await page.goto(path);
     const meta = (name: string) => page.locator(`meta[property="${name}"], meta[name="${name}"]`);
     await expect(meta("twitter:card")).toHaveAttribute("content", "summary_large_image");
+    await expect(meta("og:url")).toHaveAttribute("content", new RegExp(`^https?://[^/]+${path === "/" ? "/?" : path}$`));
+    await expect(meta("og:site_name")).toHaveAttribute("content", "Letraria");
+    await expect(meta("og:locale")).toHaveAttribute("content", "pt_BR");
     await expect(meta("og:image:alt")).toHaveAttribute("content", /^Letraria/);
     for (const name of ["og:image", "twitter:image"]) {
       await expect(meta(name)).toHaveAttribute("content", /^https?:\/\//);
@@ -74,3 +78,8 @@ for (const path of ["/", "/app", "/app/noite-estrelada", "/app/coracao", "/app/l
     }
   });
 }
+
+test("o texto Sobre a obra está no HTML, sem JavaScript", async ({ request }) => {
+  const html = await (await request.get("/app/noite-estrelada")).text();
+  expect(html).toMatch(/<p>Van Gogh pintou o quadro em junho de 1889/);
+});

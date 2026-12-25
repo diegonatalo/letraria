@@ -38,8 +38,8 @@ const openFromGallery = async (page: Page, heading: string) => {
   await expect(title(page, heading)).toBeAttached();
 };
 
-/** O rodapé da tela, com o título e os controles (dentro do <main>, ele não é um `contentinfo`). */
-const footerOf = (page: Page, heading: string) => page.locator("footer").filter({ has: title(page, heading) });
+/** Só existe durante a introdução. */
+const skipButton = (page: Page) => page.getByRole("button", { name: "Pular a introdução" });
 
 const pauseButton = (page: Page) => page.getByRole("button", { name: "Pausar animação" });
 
@@ -50,20 +50,17 @@ for (const { heading, canvas, replay } of SCREENS) {
     await openFromGallery(page, heading);
 
     await expect.poll(() => litPixels(page, canvas)).toBeGreaterThan(DRAWN);
-    const footer = footerOf(page, heading);
-    await expect(footer).toHaveCSS("opacity", "1");
+    await expect(skipButton(page)).toHaveCount(0);
 
-    // Clique de verdade: falha se o rodapé ainda ignorar o ponteiro.
     await expect(pauseButton(page)).toHaveAttribute("aria-pressed", "true");
     await pauseButton(page).click();
     await expect(pauseButton(page)).toHaveAttribute("aria-pressed", "false");
-    await expect(footer).toHaveCSS("opacity", "1");
+    await expect(skipButton(page)).toHaveCount(0);
     expect(await litPixels(page, canvas)).toBeGreaterThan(DRAWN);
 
-    // Repetir recomeça a animação do zero, com o rodapé esmaecido.
+    // Repetir recomeça a animação: dá para pular de novo.
     await page.getByRole("button", { name: replay }).click();
-    await page.mouse.move(0, 0);
-    await expect(footer).toHaveClass(/opacity-0/);
+    await expect(skipButton(page)).toBeAttached();
   });
 }
 
@@ -71,7 +68,7 @@ for (const { heading, canvas } of SCREENS) {
   test(`${heading}: voltar à tela não recomeça a animação`, async ({ page }) => {
     await page.goto("/app");
     await openFromGallery(page, heading);
-    await page.getByRole("button", { name: "Pular a introdução" }).press("Enter");
+    await skipButton(page).press("Enter");
     await expect.poll(() => litPixels(page, canvas)).toBeGreaterThan(DRAWN);
 
     await page.getByRole("link", { name: "Galeria", exact: true }).click();
@@ -91,5 +88,5 @@ test("pausar na galeria depois de sair no meio da introdução: a obra volta pro
   await openFromGallery(page, "Coração");
 
   await expect.poll(() => litPixels(page, /^Um coração desenhado/)).toBeGreaterThan(DRAWN);
-  await expect(footerOf(page, "Coração")).toHaveCSS("opacity", "1");
+  await expect(skipButton(page)).toHaveCount(0);
 });

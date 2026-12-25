@@ -8,11 +8,13 @@ const PAGES = [
   { path: "/app", heading: "Letraria" },
   { path: "/app/noite-estrelada", heading: "A Noite Estrelada" },
   { path: "/app/coracao", heading: "Coração" },
+  { path: "/app/lirios", heading: "Lírios" },
+  { path: "/app/buque", heading: "Buquê de flores" },
   { path: "/app/nao-existe", heading: "404" },
 ];
 
 test.describe("sem violações de acessibilidade", () => {
-  // Com movimento reduzido o rodapé das obras nasce visível, sem o fade da introdução.
+  // Com movimento reduzido as obras já nascem prontas.
   test.use({ reducedMotion: "reduce" });
 
   for (const { path, heading } of PAGES) {
@@ -42,4 +44,19 @@ test.describe("320×640 sem rolagem horizontal", () => {
       await expectNoHorizontalScroll(page);
     });
   }
+
+  // A landing corta o que passa da borda em vez de rolar: a conferência acima não veria.
+  test("o catálogo da landing mostra autor e ano inteiros", async ({ page }) => {
+    await page.goto("/");
+    const catalog = page.getByRole("list").filter({ has: page.getByRole("link", { name: /A Criação de Adão/ }) }).last();
+    const { panelRight, textRight } = await catalog.evaluate((list) => {
+      const range = document.createRange();
+      const rights = [...list.querySelectorAll("a span:not([aria-hidden])")].map((span) => {
+        range.selectNodeContents(span);
+        return range.getBoundingClientRect().right;
+      });
+      return { panelRight: list.getBoundingClientRect().right, textRight: Math.max(...rights) };
+    });
+    expect(textRight).toBeLessThanOrEqual(panelRight + 0.5);
+  });
 });
