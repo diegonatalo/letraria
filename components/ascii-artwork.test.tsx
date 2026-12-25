@@ -153,6 +153,22 @@ describe("AsciiArtwork", () => {
     expect(title.closest("footer")).toHaveClass("opacity-100");
   });
 
+  it("pular enquanto a pintura carrega abre a obra já no quadro final", async () => {
+    stubCanvas();
+    const frames: FrameRequestCallback[] = [];
+    vi.stubGlobal("requestAnimationFrame", (cb: FrameRequestCallback) => frames.push(cb));
+    vi.stubGlobal("cancelAnimationFrame", () => {});
+    try {
+      render(<AsciiArtwork src="/obras/noite.jpg" title="A Noite Estrelada" credit="Van Gogh, 1889" />);
+      await userEvent.click(screen.getByRole("button", { name: "Pular a introdução" }));
+      act(() => last().onload?.());
+      act(() => frames.shift()!(performance.now()));
+      expect(screen.queryByRole("button", { name: "Pular a introdução" })).not.toBeInTheDocument();
+    } finally {
+      vi.restoreAllMocks();
+    }
+  });
+
   it("Repetir o zoom mantém o foco no botão", async () => {
     const user = userEvent.setup();
     render(<AsciiArtwork src="/obras/noite.jpg" title="A Noite Estrelada" credit="Van Gogh, 1889" />);

@@ -27,13 +27,12 @@ describe("AsciiHeart", () => {
     // Sem quadros: o loop de animação não roda, como numa tela que acabou de abrir.
     vi.stubGlobal("requestAnimationFrame", () => 1);
     vi.stubGlobal("cancelAnimationFrame", () => {});
-    vi.stubGlobal(
-      "ResizeObserver",
-      class {
-        observe() {}
-        disconnect() {}
-      },
-    );
+    class NoopObserver {
+      observe() {}
+      disconnect() {}
+    }
+    vi.stubGlobal("ResizeObserver", NoopObserver);
+    vi.stubGlobal("IntersectionObserver", NoopObserver);
     vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(
       () => fakeContext() as unknown as CanvasRenderingContext2D,
     );

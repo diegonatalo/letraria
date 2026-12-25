@@ -34,7 +34,16 @@ const frameAfter = (ms: number) => {
   return glyphs;
 };
 
+/** Só existe durante a introdução. */
+const skipButton = () => screen.queryByRole("button", { name: "Pular a introdução" });
+
 const footer = (name: string) => screen.getByRole("heading", { name }).closest("footer");
+
+/** Põe a aba em segundo plano ou de volta à frente, como o navegador faz. */
+const setHidden = (hidden: boolean) => {
+  vi.spyOn(document, "hidden", "get").mockReturnValue(hidden);
+  act(() => document.dispatchEvent(new Event("visibilitychange")));
+};
 
 /** Na pintura, o desenho só começa quando a imagem carrega. */
 const loadImage = () => act(() => images.at(-1)?.onload?.());
@@ -140,5 +149,28 @@ describe.each(SCREENS)("$name", ({ name, screen: ui, replay }) => {
     rerender(<Activity mode="visible">{ui}</Activity>);
     expect(frameAfter(0)).toBeGreaterThan(500);
     expect(footer(name)).toHaveClass("opacity-100");
+  });
+
+  it("aberta numa aba em segundo plano, a introdução espera a aba aparecer", () => {
+    vi.spyOn(document, "hidden", "get").mockReturnValue(true);
+    render(ui);
+    loadImage();
+    now += LONG;
+    setHidden(false);
+    frameAfter(100);
+    expect(skipButton()).toBeInTheDocument();
+    frameAfter(LONG);
+    expect(skipButton()).not.toBeInTheDocument();
+  });
+
+  it("trocar de aba no meio da introdução retoma de onde estava", () => {
+    render(ui);
+    loadImage();
+    frameAfter(100);
+    setHidden(true);
+    now += LONG;
+    setHidden(false);
+    frameAfter(100);
+    expect(skipButton()).toBeInTheDocument();
   });
 });
