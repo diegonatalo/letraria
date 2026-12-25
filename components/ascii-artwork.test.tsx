@@ -24,7 +24,7 @@ const stubCanvas = () => {
   const ctx = new Proxy({} as Record<string | symbol, unknown>, {
     get: (target, key) => {
       if (key in target) return target[key];
-      if (key === "measureText") return () => ({ width: 6 });
+      if (key === "measureText") return () => ({ width: 60 });
       if (key === "getImageData") return () => ({ data: new Uint8ClampedArray(48) });
       return () => {};
     },

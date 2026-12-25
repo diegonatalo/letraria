@@ -82,7 +82,7 @@ describe.each(SCREENS)("$name", ({ name, screen: ui, replay }) => {
     const ctx = new Proxy({} as Record<string | symbol, unknown>, {
       get: (target, key) => {
         if (key === "fillText") return () => glyphs++;
-        if (key === "measureText") return () => ({ width: 6 });
+        if (key === "measureText") return () => ({ width: parseFloat(String(target.font).split(" ")[1]) * 0.6 });
         if (key === "getImageData") return () => ({ data: new Uint8ClampedArray(48).fill(200) });
         return key in target ? target[key] : () => {};
       },

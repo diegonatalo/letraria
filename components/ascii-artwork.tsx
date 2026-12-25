@@ -7,19 +7,16 @@ import { BackLink } from "@/components/back-link";
 import { PauseButton } from "@/components/pause-button";
 import { SkipIntroButton } from "@/components/skip-intro-button";
 import { useDrawingScreen } from "@/hooks/use-drawing-screen";
+import { FRAME_X, FRAME_Y, artGrid } from "@/lib/art-grid";
 import { BG_SHADE, FONT, charFor, clamp, glyphBoost } from "@/lib/ascii";
 import { createGlArt } from "@/lib/gl-art";
 import { adjustBrightness, luminance } from "@/lib/painting";
-
-const MAX_ROWS = 130; // limita a grade em obras verticais
 
 const ZOOM_START = 16;
 const INTRO = 1.8; // segundos: a moldura se desenha e a pintura surge
 const DELAY = 0.4; // segundos parado no zoom máximo, depois da introdução
 const DURATION = 7; // segundos até a obra completa
 const END = INTRO + DELAY + DURATION; // segundos até o quadro final
-const FRAME_X = 5; // espessura da moldura em células (as células são ~0,6x mais estreitas que altas)
-const FRAME_Y = 3;
 // Sem WebGL2, cada quadro do canvas 2D redesenha dezenas de milhares de glifos: terminado o zoom,
 // a ondulação e a cintilação seguem a ~15 fps em vez de 60.
 const FALLBACK_IDLE_MS = 66;
@@ -173,16 +170,10 @@ export const AsciiArtwork = ({ src, thumb, nav, title, credit, about, source }: 
       canvas.height = Math.round(H * dpr);
       canvas.style.width = `${W}px`;
       canvas.style.height = `${H}px`;
-      const ratio = 0.6; // largura/altura do glifo monoespaçado
-      totalCols = clamp(Math.floor(W / 6), 70, 230);
-      cols = Math.min(totalCols - 2 * FRAME_X, Math.floor((MAX_ROWS * aspect) / ratio));
-      totalCols = cols + 2 * FRAME_X;
-      rows = Math.round((cols * ratio) / aspect);
-      totalRows = rows + 2 * FRAME_Y;
-      fontPx = Math.min(W / (totalCols * ratio), H / totalRows);
-      ctx.font = `bold ${fontPx * dpr}px ${FONT}`;
-      cw = ctx.measureText("M").width / dpr;
-      ch = fontPx;
+      // A largura do glifo depende da fonte que o sistema tem: medida num tamanho grande, sem arredondamento.
+      ctx.font = `bold 100px ${FONT}`;
+      const glyphRatio = ctx.measureText("M").width / 100;
+      ({ cols, rows, totalCols, totalRows, fontPx, cw, ch } = artGrid({ width: W, height: H, aspect, glyphRatio }));
       frameX = (W - totalCols * cw) / 2;
       frameY = (H - totalRows * ch) / 2;
       offX = frameX + FRAME_X * cw;
