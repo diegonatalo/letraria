@@ -266,7 +266,8 @@ export const BouquetCanvas = <F extends { delay: number; sid: number }>({ engine
       <div ref={boxRef} className="relative min-h-0 flex-1">
         <canvas
           ref={canvasRef}
-          className="block touch-none"
+          // Com o efeito do mouse, arrastar o dedo afasta as letras em vez de rolar; a pinça sempre amplia a página.
+          className={mouseFx ? "block touch-pinch-zoom" : "block"}
           aria-label={label}
           role="img"
         />
