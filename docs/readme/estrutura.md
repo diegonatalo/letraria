@@ -20,8 +20,13 @@ components/
 ├── ascii-logo.tsx           logotipo "LETRARIA" em caracteres
 ├── ascii-rain.tsx           chuva de letras do fundo da galeria
 └── back-link.tsx            botão "← Galeria"
+hooks/
+├── use-drawing-screen.ts    relógio das telas de desenho: introdução, pausa, Pular e Repetir
+├── use-focus-on-navigation.ts  foco no título ao trocar de tela
+└── use-motion-paused.ts     "Pausar animação", valendo para a visita toda
 lib/
 ├── ascii.ts                escala de caracteres e fonte compartilhadas
+├── art-grid.ts             grade da pintura e da moldura, na proporção exata da obra
 ├── gl-art.ts                renderizador WebGL2 da pintura (shader + atlas de glifos)
 ├── heart.ts                curva do coração
 ├── page-metadata.ts        metadados das páginas com título próprio, com a imagem de compartilhamento da raiz
@@ -29,6 +34,7 @@ lib/
 ├── random.ts               gerador pseudoaleatório com semente (mulberry32)
 ├── site.ts                 endereço público, nome e descrição do site
 └── works.ts                lista das obras (título, artista, ano, fonte e textos do painel "Sobre a obra")
+proxy.ts                    404 para endereços que não existem sob /app
 e2e/                        testes de ponta a ponta (Playwright) e a checagem do axe
 public/obras/               imagens reduzidas e miniaturas das obras
 docs/
