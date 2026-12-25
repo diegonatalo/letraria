@@ -34,7 +34,7 @@ export const RampSection = () => (
                 {char}
               </span>
               <span className={`hidden font-mono text-[11px] md:inline ${last ? "text-gold" : "text-stone/80"}`}>
-                {rampStart(i, RAMP.length)}
+                {rampStart(i)}
               </span>
             </li>
           );

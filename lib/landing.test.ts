@@ -88,10 +88,15 @@ describe("rampa", () => {
     expect(RAMP_COLORS).toHaveLength(RAMP.length);
   });
 
-  it("rótulos com dois dígitos, começando em 00", () => {
-    expect(rampStart(0, 14)).toBe("00");
-    expect(rampStart(1, 14)).toBe("07");
-    expect(rampStart(13, 14)).toBe("92");
+  it("cada rótulo é o brilho do primeiro tom de cinza que usa o caractere", () => {
+    // Conta à parte: o caractere i começa em (i / 14) ^ (1 / 0,55), no tom inteiro seguinte (0 a 255).
+    const labels = [...RAMP].map((_, i) => rampStart(i));
+    const expected = [...RAMP].map((_, i) => Math.floor((Math.ceil((i / 14) ** (1 / 0.55) * 255) / 255) * 100));
+    expect(labels.map(Number)).toEqual(expected);
+    expect(labels[0]).toBe("00");
+    expect(labels[RAMP.indexOf("-")]).toBe("10");
+    expect(labels[RAMP.indexOf("x")]).toBe("36");
+    expect(labels[RAMP.indexOf("@")]).toBe("87");
   });
 });
 

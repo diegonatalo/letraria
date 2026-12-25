@@ -10,6 +10,7 @@ import { motionPause, useMotionPaused } from "@/hooks/use-motion-paused";
 import { BG_SHADE, FONT, charFor, clamp, glyphBoost } from "@/lib/ascii";
 import { createFrameGate, openingStart } from "@/lib/frame-gate";
 import { createGlArt } from "@/lib/gl-art";
+import { adjustBrightness, luminance } from "@/lib/painting";
 
 const MAX_ROWS = 130; // limita a grade em obras verticais
 
@@ -383,10 +384,10 @@ export const AsciiArtwork = ({ src, thumb, nav, title, credit, about, source }: 
           let r = acc[0] / k;
           let g = acc[1] / k;
           let b = acc[2] / k;
-          let lum = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+          let lum = luminance(r, g, b);
           // Cintilação nas partes claras (estrelas, lua, janelas).
           const tw = lum > 0.55 ? 0.12 * Math.sin(t * 3 + i * 1.7 + j * 2.3) : 0;
-          lum = clamp(Math.pow(lum, 0.55) + tw, 0, 1);
+          lum = clamp(adjustBrightness(lum) + tw, 0, 1);
           // Fundo: a cor da célula escurecida mantém a pintura legível; o glifo vai por cima, vivo.
           const bgKey = ((r * BG_SHADE) << 16) | ((g * BG_SHADE) << 8) | (b * BG_SHADE);
           let bg = bgCache.get(bgKey);

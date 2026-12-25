@@ -58,5 +58,15 @@ export const viewFor = (boxAspect: number, imageAspect: number, frame: Frame): V
   return { x0: clamp(frame.x - u / 2, 0, 1 - u), y0: clamp(frame.y - v / 2, 0, 1 - v), u, v };
 };
 
+/** Peso de cada canal (R, G, B) no brilho percebido. O shader de `lib/gl-art.ts` usa os mesmos números. */
+export const LUMA_WEIGHTS = [0.2126, 0.7152, 0.0722] as const;
+
+/** Expoente da curva que clareia os tons médios antes da escolha do caractere. */
+export const BRIGHTNESS_EXPONENT = 0.55;
+
 /** Brilho percebido (0..1) de uma cor RGB. */
-export const luminance = (r: number, g: number, b: number) => (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+export const luminance = (r: number, g: number, b: number) =>
+  (LUMA_WEIGHTS[0] * r + LUMA_WEIGHTS[1] * g + LUMA_WEIGHTS[2] * b) / 255;
+
+/** Brilho percebido (0..1) -> brilho ajustado (0..1), o que escolhe o caractere em `charFor`. */
+export const adjustBrightness = (lum: number) => Math.pow(lum, BRIGHTNESS_EXPONENT);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { TOUR_CYCLE, TOUR_TIMES, TOUR_ZOOM, luminance, tourFrame, viewFor } from "@/lib/painting";
+import { TOUR_CYCLE, TOUR_TIMES, TOUR_ZOOM, adjustBrightness, luminance, tourFrame, viewFor } from "@/lib/painting";
 
 const STOPS = [
   { x: 0.2, y: 0.3 },
@@ -63,5 +63,13 @@ describe("luminance", () => {
 
   it("o verde pesa mais que o azul", () => {
     expect(luminance(0, 255, 0)).toBeGreaterThan(luminance(0, 0, 255));
+  });
+});
+
+describe("adjustBrightness", () => {
+  it("mantém as pontas e clareia os tons médios", () => {
+    expect(adjustBrightness(0)).toBe(0);
+    expect(adjustBrightness(1)).toBe(1);
+    expect(adjustBrightness(0.25)).toBeCloseTo(0.4665, 4);
   });
 });

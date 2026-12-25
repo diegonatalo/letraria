@@ -1,4 +1,5 @@
-import { FONT, RAMP } from "@/lib/ascii";
+import { BG_SHADE, FONT, RAMP } from "@/lib/ascii";
+import { BRIGHTNESS_EXPONENT, LUMA_WEIGHTS } from "@/lib/painting";
 
 /**
  * Renderizador da pintura em ASCII na GPU (WebGL2). Cada pixel decide em qual célula está,
@@ -42,14 +43,14 @@ void main() {
   vec2 uv = 0.5 + nuv / u_z + wob * vec2(sin(nuv.y * 22.0 + u_t * 1.3), sin(nuv.x * 18.0 - u_t * 1.1));
   vec3 c = textureLod(u_img, uv, u_lod).rgb;
 
-  float lum = dot(c, vec3(0.2126, 0.7152, 0.0722));
+  float lum = dot(c, vec3(${LUMA_WEIGHTS.join(", ")}));
   // Cintilação nas partes claras (estrelas, lua, janelas).
   float tw = lum > 0.55 ? 0.12 * sin(u_t * 3.0 + cell.x * 1.7 + cell.y * 2.3) : 0.0;
-  lum = clamp(pow(lum, 0.55) + tw, 0.0, 1.0);
+  lum = clamp(pow(lum, ${BRIGHTNESS_EXPONENT}) + tw, 0.0, 1.0);
   int idx = clamp(int(floor(lum * float(u_n))), 0, u_n - 1);
 
   // Fundo: a cor da célula escurecida; o glifo vai por cima, mais vivo.
-  vec3 bg = c * 0.42;
+  vec3 bg = c * ${BG_SHADE};
   float boost = clamp((215.0 / 255.0) / max(max(c.r, max(c.g, c.b)), 1.0 / 255.0), 1.0, 2.2);
   vec3 fg = clamp(c * boost, 0.0, 1.0);
 

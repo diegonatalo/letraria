@@ -8,6 +8,7 @@ import { growthProgress, openProgress, swayGate, swayTerm, TIMELINE_END } from "
 import { charFor, clamp, FONT } from "@/lib/ascii";
 import { createFrameGate, openingStart } from "@/lib/frame-gate";
 import { type Engine, PointBuffer, poseStatics } from "@/lib/lily";
+import { mulberry32 } from "@/lib/random";
 
 const BG = "#050505";
 const RADIUS = 80; // raio de repulsão do mouse (px)
@@ -81,15 +82,7 @@ export const BouquetCanvas = <F extends { delay: number; sid: number }>({ engine
     const terms = new Float32Array(bq.stems);
     const phases = Float32Array.from({ length: bq.stems }, (_, i) => (i * 2.399) % (Math.PI * 2));
 
-    const rnd = (() => {
-      let a = 99;
-      return () => {
-        a = (a + 0x6d2b79f5) | 0;
-        let t = Math.imul(a ^ (a >>> 15), 1 | a);
-        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-      };
-    })();
+    const rnd = mulberry32(99);
     const stars = Array.from({ length: STARS }, () => ({ x: rnd(), y: rnd(), ph: rnd() * 6.28, sp: 0.6 + rnd() * 1.8, s: rnd() < 0.15 ? 2 : 1 }));
 
     let W = 0;
