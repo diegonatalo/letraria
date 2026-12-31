@@ -8,6 +8,7 @@ import { growthProgress, openProgress, swayGate, swayTerm, TIMELINE_END } from "
 import { charFor, clamp, FONT } from "@/lib/ascii";
 import { type Engine, PointBuffer, poseStatics } from "@/lib/lily";
 import { mulberry32 } from "@/lib/random";
+import { relaxSprings, springStep } from "@/lib/spring";
 
 const BG = "#050505";
 const RADIUS = 80; // raio de repulsão do mouse (px)
@@ -25,6 +26,7 @@ type Props<F extends { delay: number; sid: number }> = {
 
 const DEFAULT_GRID = { div: 170, min: 5, max: 8 };
 const END = TIMELINE_END + 0.5; // segundos até o buquê pronto
+const REST_MS = 16; // folga entre quadros com o buquê pronto: o balanço é lento, e metade dos quadros basta
 
 const SHAPE_BTN =
   "inline-flex items-center gap-2 rounded-full border border-rose-900 px-4 py-1.5 font-mono text-xs text-rose-200 transition hover:border-rose-300 hover:text-rose-100 aria-pressed:border-rose-300 aria-pressed:text-rose-100";
@@ -105,6 +107,8 @@ export const BouquetCanvas = <F extends { delay: number; sid: number }>({ engine
       oy = H / 2 + ((b.ymin + b.ymax) / 2) * scale;
     };
 
+    let last = 0;
+
     const draw = (t: number) => {
       const P = still ? 1.2 : growthProgress(t);
       const gate = still ? 0 : swayGate(t);
@@ -130,8 +134,8 @@ export const BouquetCanvas = <F extends { delay: number; sid: number }>({ engine
       }
 
       // Mola: os caracteres perto do cursor são empurrados e voltam.
-      const dt = 1 / 60;
-      const n = cols * rows;
+      const dt = springStep(t, last);
+      last = t;
       if (mouse.on && !still) {
         const c0 = Math.max(0, Math.floor((mouse.x - RADIUS) / cw));
         const c1 = Math.min(cols - 1, Math.ceil((mouse.x + RADIUS) / cw));
@@ -151,18 +155,7 @@ export const BouquetCanvas = <F extends { delay: number; sid: number }>({ engine
           }
         }
       }
-      if (!still) {
-        for (let k = 0; k < n; k++) {
-          if (dispX[k] === 0 && dispY[k] === 0 && velX[k] === 0 && velY[k] === 0) continue;
-          velX[k] += (-130 * dispX[k] - 12 * velX[k]) * dt;
-          velY[k] += (-130 * dispY[k] - 12 * velY[k]) * dt;
-          dispX[k] += velX[k] * dt;
-          dispY[k] += velY[k] * dt;
-          if (Math.abs(dispX[k]) < 0.02 && Math.abs(dispY[k]) < 0.02 && Math.abs(velX[k]) < 0.05 && Math.abs(velY[k]) < 0.05) {
-            dispX[k] = dispY[k] = velX[k] = velY[k] = 0;
-          }
-        }
-      }
+      const moving = !still && relaxSprings(dispX, dispY, velX, velY, dt);
 
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.fillStyle = BG;
@@ -214,17 +207,18 @@ export const BouquetCanvas = <F extends { delay: number; sid: number }>({ engine
       }
       for (let k = 0; k < 32768; k++) counts[k + 1] += counts[k];
       for (let j = 0; j < m; j++) order[counts[bKey[j]]++] = j;
-      let last = -1;
+      let lastKey = -1;
       for (let q = 0; q < m; q++) {
         const j = order[q];
         const key = bKey[j];
-        if (key !== last) {
-          last = key;
+        if (key !== lastKey) {
+          lastKey = key;
           ctx.fillStyle = `rgb(${(key >> 10) << 3},${((key >> 5) & 31) << 3},${(key & 31) << 3})`;
         }
         ctx.fillText(GLYPHS[bCh[j]], bX[j], bY[j]);
       }
       counts.fill(0);
+      return t >= END && !hover && !moving ? REST_MS : undefined;
     };
 
     const disconnect = connect({ box, layout, draw });

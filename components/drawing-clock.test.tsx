@@ -111,6 +111,14 @@ describe.each(SCREENS)("$name", ({ name, screen: ui, replay }) => {
     expect(footer).toContainElement(screen.getByRole("button", { name: "Pausar animação" }));
   });
 
+  it.runIf(["Lírios", "Buquê de flores"].includes(name))("pronto, descansa entre os quadros; na introdução, não", () => {
+    render(ui);
+    frameAfter(100);
+    expect(frames.size).toBe(1);
+    frameAfter(LONG);
+    expect(frames.size).toBe(0);
+  });
+
   it("aberta com a pausa ligada, já nasce pronta, e Repetir recomeça", async () => {
     motionPause.set(true);
     render(ui);
