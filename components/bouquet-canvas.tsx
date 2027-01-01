@@ -28,6 +28,18 @@ type Props<F extends { delay: number; sid: number }> = {
 };
 
 const RAMP_CODES = Uint8Array.from(RAMP, (ch) => ch.charCodeAt(0));
+
+/** O buquê montado, guardado para voltar à tela sem esperar por ele de novo. */
+type Cloud<F extends { delay: number; sid: number }> = {
+  engine: Engine<F>;
+  // O tamanho na tela sai da nuvem inteira; o desenho usa só os pontos que as letras desta tela mostram.
+  bounds: BouquetOf<F>["bounds"];
+  stems: number;
+  gap: number; // distância entre os pontos da nuvem em uso
+  bq?: BouquetOf<F>;
+  settled?: Settled; // montado no primeiro quadro com todas as flores abertas
+};
+
 const DEFAULT_GRID = { div: 170, min: 5, max: 8 };
 const END = TIMELINE_END + 0.5; // segundos até o buquê pronto
 
@@ -37,6 +49,7 @@ const SHAPE_BTN =
 export const BouquetCanvas = <F extends { delay: number; sid: number }>({ engine, title, subtitle, label, mouse: mouseFx = true, grid = DEFAULT_GRID }: Props<F>) => {
   const boxRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const cloudRef = useRef<Cloud<F>>(null);
   const { titleRef, reduced, done, replay, skipIntro, connect } = useDrawingScreen({ end: END });
 
   useEffect(() => {
@@ -45,12 +58,14 @@ export const BouquetCanvas = <F extends { delay: number; sid: number }>({ engine
     const ctx = canvas.getContext("2d")!;
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-    // O tamanho na tela sai da nuvem inteira; o desenho usa só os pontos que as letras desta tela mostram.
-    const { bounds, stems } = engine.build();
+    if (cloudRef.current?.engine !== engine) {
+      const { bounds, stems } = engine.build();
+      cloudRef.current = { engine, bounds, stems, gap: 0 };
+    }
+    const cloud = cloudRef.current;
+    const { bounds, stems } = cloud;
     let bq: BouquetOf<F>;
-    let gap = 0; // distância entre os pontos da nuvem em uso
-    let out = new PointBuffer(0);
-    let settled: Settled | null = null; // montado no primeiro quadro com todas as flores abertas
+    let out: PointBuffer;
     const terms = new Float32Array(stems);
     const phases = Float32Array.from({ length: stems }, (_, i) => (i * 2.399) % (Math.PI * 2));
 
@@ -115,11 +130,14 @@ export const BouquetCanvas = <F extends { delay: number; sid: number }>({ engine
       oy = H / 2 + ((b.ymin + b.ymax) / 2) * scale;
 
       const needed = sampleGap(cw, scale);
-      if (!gapFits(gap, needed)) {
-        gap = needed;
-        bq = engine.build(gap);
+      if (!cloud.bq || !gapFits(cloud.gap, needed)) {
+        cloud.gap = needed;
+        cloud.bq = engine.build(needed);
+        cloud.settled = undefined;
+      }
+      if (bq !== cloud.bq) {
+        bq = cloud.bq;
         out = new PointBuffer(bq.capacity);
-        settled = null;
       }
 
       // Folga em volta do buquê: o balanço, as flores se abrindo e as letras que o mouse empurra.
@@ -147,7 +165,7 @@ export const BouquetCanvas = <F extends { delay: number; sid: number }>({ engine
       for (let i = 0; i < terms.length; i++) terms[i] = swayTerm(t, phases[i]);
       let pts = out;
       if (!still && t >= TIMELINE_END) {
-        settled ??= settleBouquet(bq, engine.poseFlower, { w: cw / scale, h: fontPx / scale });
+        const settled = (cloud.settled ??= settleBouquet(bq, engine.poseFlower, { w: cw / scale, h: fontPx / scale }));
         settled.pose(terms);
         pts = settled.points;
       } else {
