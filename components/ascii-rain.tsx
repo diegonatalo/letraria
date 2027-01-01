@@ -20,14 +20,32 @@ export const AsciiRain = ({ className = "" }: { className?: string }) => {
     let cols = 0;
     let heads: number[] = [];
     let rows = 0;
+    // A chuva continua de onde estava: o que já caiu fica no lugar e se repete na área nova, com as colunas.
     const resize = () => {
-      canvas.width = canvas.clientWidth;
-      canvas.height = canvas.clientHeight;
-      cols = Math.ceil(canvas.width / CELL);
-      rows = Math.ceil(canvas.height / CELL);
-      heads = Array.from({ length: cols }, () => -Math.floor(Math.random() * rows));
+      const width = canvas.clientWidth;
+      const height = canvas.clientHeight;
+      if (!width || !height || (cols && width === canvas.width && height === canvas.height)) return;
+      const previous = document.createElement("canvas");
+      const tileCols = Math.max(1, Math.floor(canvas.width / CELL)); // só as colunas inteiras
+      previous.width = tileCols * CELL;
+      previous.height = canvas.height;
+      previous.getContext("2d")!.drawImage(canvas, 0, 0);
+
+      canvas.width = width;
+      canvas.height = height;
       ctx.fillStyle = "#02040a";
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillRect(0, 0, width, height);
+      const started = cols > 0;
+      cols = Math.ceil(width / CELL);
+      rows = Math.ceil(height / CELL);
+      if (!started) {
+        heads = Array.from({ length: cols }, () => -Math.floor(Math.random() * rows));
+        return;
+      }
+      heads = Array.from({ length: cols }, (_, i) => heads[i % tileCols]);
+      for (let y = 0; y < height; y += previous.height) {
+        for (let x = 0; x < width; x += previous.width) ctx.drawImage(previous, x, y);
+      }
     };
     resize();
     window.addEventListener("resize", resize);
@@ -37,8 +55,7 @@ export const AsciiRain = ({ className = "" }: { className?: string }) => {
     // Com a aba oculta o timer para de vez (o rAF fazia isso sozinho) e volta ao reaparecer.
     let timer = 0;
     const halted = () => document.hidden || motionPause.get();
-    const tick = () => {
-      timer = halted() ? 0 : window.setTimeout(tick, STEP_MS);
+    const fall = () => {
       ctx.fillStyle = "rgba(2,4,10,0.16)";
       ctx.fillRect(0, 0, canvas.width, canvas.height);
       ctx.font = `bold ${CELL - 2}px ${FONT}`;
@@ -54,6 +71,10 @@ export const AsciiRain = ({ className = "" }: { className?: string }) => {
         else if (Math.random() < 0.04) heads[i] = -1;
       }
     };
+    const tick = () => {
+      timer = halted() ? 0 : window.setTimeout(tick, STEP_MS);
+      fall();
+    };
     const onVisibility = () => {
       if (!halted() && !timer) timer = window.setTimeout(tick, STEP_MS);
     };
@@ -66,6 +87,8 @@ export const AsciiRain = ({ className = "" }: { className?: string }) => {
       } else onVisibility();
     });
     if (!halted()) timer = window.setTimeout(tick, STEP_MS);
+    // Aberta já pausada, mostra a chuva no meio da queda em vez de um fundo vazio.
+    else if (motionPause.get()) for (let i = 0; i < rows; i++) fall();
     return () => {
       unsubscribe();
       clearTimeout(timer);

@@ -1,5 +1,6 @@
 import { smoothstep, SWAY_AMP } from "./animation";
 import { clamp } from "./ascii";
+import { keepsSample, sampleStep } from "./density";
 import { CAM, LIGHT, MID, mix, type PointBuffer, rotation } from "./lily";
 import type { RGB } from "@/types";
 
@@ -65,7 +66,8 @@ const hash = (a: number, b: number) => {
   return s - Math.floor(s);
 };
 
-export function buildBloom(spec: BloomSpec, ytop: number, rnd: () => number, sid: number): Bloom {
+export function buildBloom(spec: BloomSpec, ytop: number, rnd: () => number, sid: number, gap = 0): Bloom {
+  const step = sampleStep(gap, spec.sp ?? SP);
   const sp = (spec.sp ?? SP) / spec.size;
   const u: number[] = [], v: number[] = [], w: number[] = [], pid: number[] = [];
   const r: number[] = [], g: number[] = [], b: number[] = [], pl: number[] = [];
@@ -77,6 +79,7 @@ export function buildBloom(spec: BloomSpec, ytop: number, rnd: () => number, sid
       for (let iu = 0; iu < nu; iu++) {
         const vv = (iv + rnd()) / nv;
         const uu = -1 + (2 * (iu + rnd())) / nu;
+        if (!keepsSample(iv, step) || !keepsSample(iu, step)) continue;
         const au = Math.abs(uu);
         let c: RGB = mix(p.center, p.base, smoothstep(0, 0.6, vv));
         c = mix(c, p.tip, smoothstep(0.7, 1, vv));
@@ -150,7 +153,7 @@ const WRAP = new Float32Array(64);
 const CD = new Float32Array(64);
 const SD = new Float32Array(64);
 
-export function poseBloom(f: Bloom, open: number, P: number, t: number, term: number, gate: number, out: PointBuffer) {
+export function poseBloom(f: Bloom, open: number, P: number, term: number, gate: number, out: PointBuffer) {
   const bud = smoothstep(f.gKey - 0.03, f.gKey + 0.12, P);
   if (bud <= 0) return;
   const wob = gate * term;
@@ -190,7 +193,6 @@ export function poseBloom(f: Bloom, open: number, P: number, t: number, term: nu
     WRAP[p] = 1 - smoothstep(0, 0.55, oi);
   }
 
-  const breath = 1.6 * t + f.phase;
   for (let i = 0; i < f.n; i++) {
     const p = f.pid[i];
     const vf = f.v[i] * N;
@@ -226,7 +228,10 @@ export function poseBloom(f: Bloom, open: number, P: number, t: number, term: nu
     out.x[j] = wx * q;
     out.y[j] = (wy - MID) * q + MID;
     out.z[j] = wz;
-    out.lum[j] = clamp(0.25 + 0.5 * lamb + f.pl[i], 0, 1) * (1 + 0.06 * Math.sin(breath + f.v[i] * 3));
+    out.lum[j] = clamp(0.25 + 0.5 * lamb + f.pl[i], 0, 1);
+    out.amp[j] = 0.06;
+    out.ph[j] = f.phase + f.v[i] * 3;
+    out.rate[j] = 1.6;
     out.r[j] = f.r[i];
     out.g[j] = f.g[i];
     out.b[j] = f.b[i];
@@ -245,7 +250,10 @@ export function poseBloom(f: Bloom, open: number, P: number, t: number, term: nu
       out.x[j] = wx * q;
       out.y[j] = (wy - MID) * q + MID;
       out.z[j] = wz;
-      out.lum[j] = clamp(0.2 + 0.45 * lambD + f.dl[i], 0, 1) * (1 + 0.04 * Math.sin(breath + i));
+      out.lum[j] = clamp(0.2 + 0.45 * lambD + f.dl[i], 0, 1);
+      out.amp[j] = 0.04;
+      out.ph[j] = f.phase + i;
+      out.rate[j] = 1.6;
       out.r[j] = f.dr[i];
       out.g[j] = f.dg[i];
       out.b[j] = f.db[i];

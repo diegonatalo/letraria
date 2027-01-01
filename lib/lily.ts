@@ -1,5 +1,6 @@
 import { smoothstep, SWAY_AMP } from "./animation";
 import { clamp } from "./ascii";
+import { keepsSample, sampleStep } from "./density";
 import { mulberry32 } from "./random";
 import type { RGB } from "@/types";
 
@@ -118,8 +119,9 @@ export type Bouquet = BouquetOf<Flower>;
 
 /** O que o componente precisa para animar um buquê: construir e posar uma flor. */
 export type Engine<F extends { delay: number; sid: number }> = {
-  build: () => BouquetOf<F>;
-  poseFlower: (f: F, open: number, P: number, t: number, term: number, gate: number, out: PointBuffer) => void;
+  /** `gap`: distância entre pontos vizinhos que a tela precisa (0 = a nuvem inteira). O arranjo não muda. */
+  build: (gap?: number) => BouquetOf<F>;
+  poseFlower: (f: F, open: number, P: number, term: number, gate: number, out: PointBuffer) => void;
 };
 
 /** Forma e quantidade das folhas. */
@@ -151,7 +153,10 @@ export class PointBuffer {
   x: Float32Array;
   y: Float32Array;
   z: Float32Array;
-  lum: Float32Array;
+  lum: Float32Array; // brilho médio
+  amp: Float32Array; // quanto o brilho pulsa (0 = parado), em que fase e a que velocidade
+  ph: Float32Array;
+  rate: Float32Array;
   r: Uint8Array;
   g: Uint8Array;
   b: Uint8Array;
@@ -161,10 +166,17 @@ export class PointBuffer {
     this.y = new Float32Array(cap);
     this.z = new Float32Array(cap);
     this.lum = new Float32Array(cap);
+    this.amp = new Float32Array(cap);
+    this.ph = new Float32Array(cap);
+    this.rate = new Float32Array(cap);
     this.r = new Uint8Array(cap);
     this.g = new Uint8Array(cap);
     this.b = new Uint8Array(cap);
     this.ch = new Uint8Array(cap);
+  }
+  /** Brilho do ponto no instante `t`. Só é calculado para os pontos que aparecem. */
+  lumAt(i: number, t: number) {
+    return this.lum[i] * (1 + this.amp[i] * Math.sin(this.rate[i] * t + this.ph[i]));
   }
 }
 
@@ -201,11 +213,12 @@ export function rotation(yaw: number, pitch: number, roll: number, R: Float64Arr
   R[8] = -sy * a2 + cy * c2;
 }
 
-export function buildFlower(spec: LilySpec, ytop: number, rnd: () => number, sid: number): Flower {
+export function buildFlower(spec: LilySpec, ytop: number, rnd: () => number, sid: number, gap = 0): Flower {
   const pal: Palette = PALETTES[spec.pal];
   const u: number[] = [], v: number[] = [], w: number[] = [], pid: number[] = [];
   const r: number[] = [], g: number[] = [], b: number[] = [], pl: number[] = [], wv: number[] = [];
   const sp = SP / spec.size;
+  const step = sampleStep(gap, SP);
 
   for (let p = 0; p < 6; p++) {
     const inner = p & 1;
@@ -217,6 +230,7 @@ export function buildFlower(spec: LilySpec, ytop: number, rnd: () => number, sid
       for (let iu = 0; iu < nu; iu++) {
         const vv = (iv + rnd()) / nv;
         const uu = -1 + (2 * (iu + rnd())) / nu;
+        if (!keepsSample(iv, step) || !keepsSample(iu, step)) continue;
         const au = Math.abs(uu);
         let c = mix(pal.center, pal.base, smoothstep(0, 0.78, vv));
         let lum = 0.1 + 0.3 * Math.sin(Math.PI * Math.min(1, vv * 1.15));
@@ -304,7 +318,7 @@ type Vec = [number, number, number];
 /** Adiciona um ponto estático (talo, folha, fita...). `extra` atrasa o aparecimento durante o crescimento. */
 export type StaticAdd = (x: number, y: number, z: number, sid: number, c: RGB, lum: number, ch: number, extra: number) => void;
 
-export function buildStatics(flowers: (Pick<Flower, "cx" | "cy" | "cz" | "yaw" | "pitch"> & { stemBack?: boolean; thick?: boolean })[], ytop: number, rnd: () => number, style: LeafStyle = LILY_LEAVES, extras?: (add: StaticAdd, sid: number, rnd: () => number) => void): Statics {
+export function buildStatics(flowers: (Pick<Flower, "cx" | "cy" | "cz" | "yaw" | "pitch"> & { stemBack?: boolean; thick?: boolean })[], ytop: number, rnd: () => number, style: LeafStyle = LILY_LEAVES, extras?: (add: StaticAdd, sid: number, rnd: () => number) => void, gap = 0): Statics {
   const X: number[] = [], Y: number[] = [], Z: number[] = [], GR: number[] = [], HW: number[] = [];
   const SID: number[] = [], R: number[] = [], G: number[] = [], B: number[] = [], LUM: number[] = [], CH: number[] = [], PH: number[] = [];
   const add = (x: number, y: number, z: number, sid: number, c: RGB, lum: number, ch: number, extra: number) => {
@@ -374,6 +388,7 @@ export function buildStatics(flowers: (Pick<Flower, "cx" | "cy" | "cz" | "yaw" |
     }
   }
 
+  const leafStep = sampleStep(gap, style.spacing);
   const leaf = (A: Vec, out: Vec, Ll: number, Wl: number, sid: number, droop: number, lean: number) => {
     const sp2 = style.spacing;
     const tip: Vec = [A[0] + out[0] * Ll * lean, A[1] + Ll * (0.9 - droop), A[2] + out[2] * Ll * lean];
@@ -409,6 +424,7 @@ export function buildStatics(flowers: (Pick<Flower, "cx" | "cy" | "cz" | "yaw" |
         : Wl * Math.pow(Math.sin(Math.PI * Math.pow(vv, 0.7)), 0.9);
       for (let iu = 0; iu < nu; iu++) {
         const uu = -1 + (2 * (iu + rnd())) / nu;
+        if (!keepsSample(iv, leafStep) || !keepsSample(iu, leafStep)) continue;
         const au = Math.abs(uu);
         const off = uu * wv;
         const fold = au * wv * 0.35;
@@ -457,19 +473,19 @@ export function buildStatics(flowers: (Pick<Flower, "cx" | "cy" | "cz" | "yaw" |
 }
 
 /** Gera o buquê uma vez: nuvem de pontos de lírios, talos e folhas. */
-export function buildBouquet(seed = 11): Bouquet {
+export function buildBouquet(gap = 0, seed = 11): Bouquet {
   const rnd = mulberry32(seed);
   const ytop = Math.max(...SPECS.map((s) => s.y));
-  const flowers = SPECS.map((s, i) => buildFlower(s, ytop, rnd, i));
-  const statics = buildStatics(flowers, ytop, rnd);
+  const flowers = SPECS.map((s, i) => buildFlower(s, ytop, rnd, i, gap));
+  const statics = buildStatics(flowers, ytop, rnd, LILY_LEAVES, undefined, gap);
   const capacity = statics.n + flowers.reduce((a, f) => a + f.n + f.m, 0);
   const bq: Bouquet = { flowers, statics, stems: flowers.length + 1, capacity, bounds: { xmin: 0, xmax: 0, ymin: 0, ymax: 0 } };
 
   // Limites no repouso (tudo aberto, sem balanço): servem para escalar e centralizar.
   const tmp = new PointBuffer(capacity);
   const terms = new Float32Array(bq.stems);
-  poseStatics(statics, 2, 0, terms, 0, tmp);
-  for (const f of flowers) poseFlower(f, 1, 2, 0, 0, 0, tmp);
+  poseStatics(statics, 2, terms, 0, tmp);
+  for (const f of flowers) poseFlower(f, 1, 2, 0, 0, tmp);
   let xmin = Infinity, xmax = -Infinity, ymin = Infinity, ymax = -Infinity;
   for (let i = 0; i < tmp.n; i++) {
     xmin = Math.min(xmin, tmp.x[i]);
@@ -484,13 +500,13 @@ export function buildBouquet(seed = 11): Bouquet {
 const clamp8 = (v: number) => (v > 255 ? 255 : v);
 
 /** Talos e folhas: aparecem de baixo para cima conforme o progresso P do crescimento. */
-export function poseStatics(s: Statics, P: number, t: number, terms: Float32Array, gate: number, out: PointBuffer) {
-  const amp = SWAY_AMP * gate;
+export function poseStatics(s: Statics, P: number, terms: Float32Array, gate: number, out: PointBuffer) {
+  const sway = SWAY_AMP * gate;
   for (let i = 0; i < s.n; i++) {
     const grow = s.grow[i];
     if (grow > P) continue;
     const j = out.n++;
-    const dx = amp * s.hw[i] * terms[s.sid[i]];
+    const dx = sway * s.hw[i] * terms[s.sid[i]];
     const wx = s.x[i] + dx;
     const wy = s.y[i];
     const wz = s.z[i] + dx * 0.3;
@@ -498,14 +514,19 @@ export function poseStatics(s: Statics, P: number, t: number, terms: Float32Arra
     out.x[j] = wx * k;
     out.y[j] = (wy - MID) * k + MID;
     out.z[j] = wz;
-    let lum = s.lum[i] * (1 + 0.07 * Math.sin(1.4 * t + s.ph[i]));
+    let lum = s.lum[i];
+    let amp = 0.07;
     let r = s.r[i], g = s.g[i], b = s.b[i];
     if (P < 1 && P - grow < 0.02) {
       // ponta de crescimento: brilho claro
       lum = 1;
+      amp = 0;
       r = 210; g = 255; b = 210;
     }
     out.lum[j] = lum;
+    out.amp[j] = amp;
+    out.ph[j] = s.ph[i];
+    out.rate[j] = 1.4;
     out.r[j] = r;
     out.g[j] = g;
     out.b[j] = b;
@@ -529,7 +550,7 @@ for (let p = 0; p < 6; p++) {
  * Uma flor com abertura `open` (0 botão .. 1 aberta). P é o progresso do crescimento (o botão aparece
  * quando o talo chega); `term` e `gate` dão o balanço.
  */
-export function poseFlower(f: Flower, openIn: number, P: number, t: number, term: number, gate: number, out: PointBuffer) {
+export function poseFlower(f: Flower, openIn: number, P: number, term: number, gate: number, out: PointBuffer) {
   const bud = smoothstep(f.gKey - 0.03, f.gKey + 0.12, P);
   if (bud <= 0) return;
   const open = Math.min(openIn, f.maxOpen);
@@ -570,7 +591,6 @@ export function poseFlower(f: Flower, openIn: number, P: number, t: number, term
     WRAP[p] = 1 - smoothstep(0, 0.55, oi);
   }
 
-  const breath = 1.6 * t + f.phase;
   for (let i = 0; i < f.n; i++) {
     const p = f.pid[i];
     const inner = p & 1;
@@ -608,7 +628,10 @@ export function poseFlower(f: Flower, openIn: number, P: number, t: number, term
     out.x[j] = wx * q;
     out.y[j] = (wy - MID) * q + MID;
     out.z[j] = wz;
-    out.lum[j] = clamp(0.25 + 0.5 * lamb + f.pl[i], 0, 1) * (1 + 0.06 * Math.sin(breath + f.v[i] * 3));
+    out.lum[j] = clamp(0.25 + 0.5 * lamb + f.pl[i], 0, 1);
+    out.amp[j] = 0.06;
+    out.ph[j] = f.phase + f.v[i] * 3;
+    out.rate[j] = 1.6;
     out.r[j] = f.r[i];
     out.g[j] = f.g[i];
     out.b[j] = f.b[i];
@@ -638,6 +661,7 @@ export function poseFlower(f: Flower, openIn: number, P: number, t: number, term
     out.y[j] = (wy - MID) * q + MID;
     out.z[j] = wz;
     out.lum[j] = f.mp[i];
+    out.amp[j] = 0;
     out.r[j] = clamp8(f.mr[i]);
     out.g[j] = f.mg[i];
     out.b[j] = f.mb[i];

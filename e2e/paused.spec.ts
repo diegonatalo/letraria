@@ -90,3 +90,29 @@ test("pausar na galeria depois de sair no meio da introdução: a obra volta pro
   await expect.poll(() => litPixels(page, /^Um coração desenhado/)).toBeGreaterThan(DRAWN);
   await expect(skipButton(page)).toHaveCount(0);
 });
+
+test("girar o celular com a pausa ligada não apaga a chuva do fundo da galeria", async ({ page }) => {
+  await page.setViewportSize({ width: 412, height: 800 });
+  await page.goto("/app");
+  // A chuva é o canvas decorativo de fundo, o primeiro da galeria: parte dos pixels com letra, em toda a largura.
+  const rain = () =>
+    page
+      .locator("canvas")
+      .first()
+      .evaluate((canvas: HTMLCanvasElement) => {
+        const half = Math.floor(canvas.width / 2);
+        const lit = (x: number) => {
+          const { data } = canvas.getContext("2d")!.getImageData(x, 0, half, canvas.height);
+          let n = 0;
+          for (let i = 0; i < data.length; i += 4) if (data[i] > 60) n++;
+          return n / (data.length / 4);
+        };
+        return { width: canvas.width, lit: Math.min(lit(0), lit(half)) };
+      });
+  await expect.poll(async () => (await rain()).lit).toBeGreaterThan(0.005);
+  await pauseButton(page).click();
+
+  await page.setViewportSize({ width: 800, height: 412 });
+  await expect.poll(async () => (await rain()).width).toBe(800);
+  expect((await rain()).lit).toBeGreaterThan(0.002);
+});

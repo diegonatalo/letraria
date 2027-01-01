@@ -3,6 +3,12 @@ import { useFocusOnNavigation } from "@/hooks/use-focus-on-navigation";
 import { motionPause } from "@/hooks/use-motion-paused";
 import { createFrameGate, openingStart } from "@/lib/frame-gate";
 
+/**
+ * Até esta espera (ms), contamos os quadros da tela: num aparelho ocupado um timer curto atrasa
+ * várias vezes o tempo pedido, e a animação engasga. Acima dela, um timer deixa o aparelho dormir.
+ */
+const SHORT_WAIT = 60;
+
 const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
 
 type Options = {
@@ -82,6 +88,7 @@ export const useDrawingScreen = ({ end, replayFrom = 0 }: Options) => {
       const still = window.matchMedia(REDUCED_MOTION).matches;
       let raf = 0;
       let timer = 0;
+      let due = 0; // fim da espera curta
       let stoppedAt = 0;
       let ended = false;
 
@@ -95,13 +102,15 @@ export const useDrawingScreen = ({ end, replayFrom = 0 }: Options) => {
       };
       const tick = (now: number) => {
         raf = 0;
+        if (gate.running && now < due) return schedule();
         const t = still ? 0 : ((gate.running ? now : stoppedAt) - startRef.current) / 1000;
         const wait = draw(t);
         const isEnd = still || t >= end;
         if (isEnd && !ended) setFinished(true);
         ended = isEnd;
         if (still || !gate.running) return;
-        if (!wait) return schedule();
+        due = wait && wait < SHORT_WAIT ? performance.now() + wait : 0;
+        if (!wait || due) return schedule();
         timer = window.setTimeout(() => {
           timer = 0;
           schedule();
@@ -120,7 +129,11 @@ export const useDrawingScreen = ({ end, replayFrom = 0 }: Options) => {
       // Parado, um quadro avulso redesenha o mesmo instante; rodando, o loop já desenha o próximo.
       const redraw = () => {
         if (gate.running && !still) return;
+        drawNow();
+      };
+      const drawNow = () => {
         cancel();
+        due = 0;
         tick(performance.now());
       };
 
@@ -138,8 +151,9 @@ export const useDrawingScreen = ({ end, replayFrom = 0 }: Options) => {
       clockRef.current = { now: () => (gate.running ? performance.now() : stoppedAt), redraw };
       layout();
       const ro = new ResizeObserver(() => {
+        // Mudar o tamanho apaga o canvas: sem esperar o próximo quadro, para a tela não piscar.
         layout();
-        redraw();
+        drawNow();
       });
       ro.observe(box);
       schedule();

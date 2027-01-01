@@ -26,3 +26,10 @@ export const SWAY_AMP = 0.02;
 export const swayTerm = (t: number, phase: number) => Math.sin(t * 0.9 + phase) + 0.5 * Math.sin(t * 1.57 + phase * 2.3);
 /** Entra devagar depois que o buquê cresceu. */
 export const swayGate = (t: number) => smoothstep(1.5, 5.5, t);
+
+/**
+ * Descanso (ms) até o próximo quadro com o desenho pronto, conforme quanto custou o último. O balanço
+ * é lento: cerca de 30 quadros por segundo bastam, e num aparelho modesto o descanso cresce junto com
+ * o custo, para o desenho ocupar no máximo metade do tempo.
+ */
+export const restAfter = (cost: number) => Math.min(Math.max(30 - cost, cost), 100);

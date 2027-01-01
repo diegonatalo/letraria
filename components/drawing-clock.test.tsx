@@ -22,6 +22,7 @@ const LONG = 60_000; // bem depois do fim de qualquer introdução
 let now = START;
 let glyphs = 0;
 let frames = new Map<number, FrameRequestCallback>();
+let resized = () => {};
 let images: { onload: (() => void) | null }[] = [];
 
 /** Avança o relógio e roda um quadro; devolve quantos caracteres ele desenhou. */
@@ -63,7 +64,15 @@ describe.each(SCREENS)("$name", ({ name, screen: ui, replay }) => {
       observe() {}
       disconnect() {}
     }
-    vi.stubGlobal("ResizeObserver", NoopObserver);
+    vi.stubGlobal(
+      "ResizeObserver",
+      class extends NoopObserver {
+        constructor(onResize: () => void) {
+          super();
+          resized = onResize;
+        }
+      },
+    );
     vi.stubGlobal("IntersectionObserver", NoopObserver);
     vi.stubGlobal(
       "Image",
@@ -78,12 +87,18 @@ describe.each(SCREENS)("$name", ({ name, screen: ui, replay }) => {
     );
     vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(800);
     vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(600);
-    // O jsdom não tem canvas: um contexto 2D que aceita tudo e conta os caracteres. Sem WebGL2.
-    const ctx = new Proxy({} as Record<string | symbol, unknown>, {
+    // O jsdom não tem canvas: um contexto 2D que aceita tudo e conta o que foi desenhado (caracteres, ou
+    // pixels acesos nos buquês, que montam as letras numa imagem). Sem WebGL2.
+    const ctx = new Proxy({ canvas: {} } as Record<string | symbol, unknown>, {
       get: (target, key) => {
         if (key === "fillText") return () => glyphs++;
         if (key === "measureText") return () => ({ width: parseFloat(String(target.font).split(" ")[1]) * 0.6 });
-        if (key === "getImageData") return () => ({ data: new Uint8ClampedArray(48).fill(200) });
+        if (key === "getImageData") return (_x: number, _y: number, w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4).fill(200) });
+        if (key === "createImageData") return (width: number, height: number) => ({ width, height, data: new Uint8ClampedArray(width * height * 4) });
+        if (key === "putImageData")
+          return ({ data }: ImageData) => {
+            for (let i = 0; i < data.length; i += 4) if (Math.max(data[i], data[i + 1], data[i + 2]) > 20) glyphs++;
+          };
         return key in target ? target[key] : () => {};
       },
       set: (target, key, value) => {
@@ -111,12 +126,13 @@ describe.each(SCREENS)("$name", ({ name, screen: ui, replay }) => {
     expect(footer).toContainElement(screen.getByRole("button", { name: "Pausar animação" }));
   });
 
-  it.runIf(["Lírios", "Buquê de flores"].includes(name))("pronto, descansa entre os quadros; na introdução, não", () => {
+  it.runIf(["Lírios", "Buquê de flores"].includes(name))("pronto, desenha a cada 2 quadros da tela; na introdução, em todos", () => {
     render(ui);
-    frameAfter(100);
-    expect(frames.size).toBe(1);
+    frameAfter(2000);
+    expect(frameAfter(17)).toBeGreaterThan(0);
     frameAfter(LONG);
-    expect(frames.size).toBe(0);
+    expect(frameAfter(17)).toBe(0);
+    expect(frameAfter(17)).toBeGreaterThan(0);
   });
 
   it("aberta com a pausa ligada, já nasce pronta, e Repetir recomeça", async () => {
@@ -130,6 +146,16 @@ describe.each(SCREENS)("$name", ({ name, screen: ui, replay }) => {
     expect(motionPause.get()).toBe(false);
     frameAfter(16);
     expect(skipButton()).toBeInTheDocument();
+  });
+
+  it("ao mudar de tamanho, redesenha na hora, sem deixar o canvas vazio até o próximo quadro", () => {
+    render(ui);
+    loadImage();
+    frameAfter(LONG);
+    glyphs = 0;
+    act(() => resized());
+    expect(glyphs).toBeGreaterThan(500);
+    expect(frames.size).toBeLessThanOrEqual(1);
   });
 
   it("tirar a pausa segue do quadro final", () => {

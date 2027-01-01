@@ -95,13 +95,13 @@ describe("poseBloom", () => {
 
   it("antes do botão surgir, não desenha nada", () => {
     const out = new PointBuffer(bloom.n + bloom.dn);
-    poseBloom(bloom, 0, 0, 0, 0, 0, out);
+    poseBloom(bloom, 0, 0, 0, 0, out);
     expect(out.n).toBe(0);
   });
 
   it("depois, desenha todas as amostras e o miolo com brilho válido", () => {
     const out = new PointBuffer(bloom.n + bloom.dn);
-    poseBloom(bloom, 1, 1, 0, 0, 0, out);
+    poseBloom(bloom, 1, 1, 0, 0, out);
     expect(out.n).toBe(bloom.n + bloom.dn);
     for (let j = 0; j < out.n; j++) {
       expect(Number.isFinite(out.x[j])).toBe(true);
@@ -114,7 +114,7 @@ describe("poseBloom", () => {
   it("aberta, as pétalas se espalham mais que fechada", () => {
     const spread = (open: number) => {
       const out = new PointBuffer(bloom.n + bloom.dn);
-      poseBloom(bloom, open, 1, 0, 0, 0, out);
+      poseBloom(bloom, open, 1, 0, 0, out);
       let sum = 0;
       for (let j = 0; j < bloom.n; j++) sum += Math.hypot(out.x[j] - bloom.cx, out.y[j] - bloom.cy);
       return sum / bloom.n;

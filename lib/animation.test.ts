@@ -10,6 +10,7 @@ import {
   easeOutCubic,
   growthProgress,
   openProgress,
+  restAfter,
   smoothstep,
   swayGate,
 } from "@/lib/animation";
@@ -65,5 +66,17 @@ describe("linha do tempo", () => {
     expect(swayGate(0)).toBe(0);
     expect(swayGate(1.5)).toBe(0);
     expect(swayGate(5.5)).toBe(1);
+  });
+});
+
+describe("restAfter", () => {
+  it("num aparelho rápido, completa cerca de 30 quadros por segundo", () => {
+    expect(restAfter(2)).toBe(28);
+  });
+
+  it("num aparelho lento, descansa tanto quanto trabalhou, até um limite", () => {
+    expect(restAfter(20)).toBe(20);
+    expect(restAfter(40)).toBe(40);
+    expect(restAfter(500)).toBe(100);
   });
 });

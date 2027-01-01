@@ -155,6 +155,9 @@ lib/
 ├── heart.ts                curva do coração
 ├── page-metadata.ts        metadados das páginas com título próprio, com a imagem de compartilhamento da raiz
 ├── lily.ts, bloom.ts, …    nuvens de pontos 3D das flores dos buquês
+├── density.ts              quantos pontos dos buquês cada tamanho de tela precisa
+├── settled-bouquet.ts      balanço barato do buquê pronto, sem montar as flores de novo
+├── glyph-sheet.ts          letras já desenhadas, copiadas para a imagem dos buquês
 ├── random.ts               gerador pseudoaleatório com semente (mulberry32)
 ├── site.ts                 endereço público, nome e descrição do site
 └── works.ts                lista das obras (título, artista, ano, fonte e textos do painel "Sobre a obra")

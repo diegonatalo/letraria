@@ -41,14 +41,14 @@ describe("PointBuffer", () => {
 
 describe("buquês", () => {
   it("buildBouquet é determinístico para a mesma semente", () => {
-    const a = buildBouquet(11);
-    const b = buildBouquet(11);
+    const a = buildBouquet(0, 11);
+    const b = buildBouquet(0, 11);
     expect(a.capacity).toBe(b.capacity);
     expect(a.bounds).toEqual(b.bounds);
   });
 
   it("sementes diferentes dão buquês diferentes", () => {
-    expect(buildBouquet(11).bounds).not.toEqual(buildBouquet(12).bounds);
+    expect(buildBouquet(0, 11).bounds).not.toEqual(buildBouquet(0, 12).bounds);
   });
 
   it("os limites têm área positiva e finita", () => {
