@@ -22,6 +22,7 @@ const LONG = 60_000; // bem depois do fim de qualquer introdução
 let now = START;
 let glyphs = 0;
 let frames = new Map<number, FrameRequestCallback>();
+let resized = () => {};
 let images: { onload: (() => void) | null }[] = [];
 
 /** Avança o relógio e roda um quadro; devolve quantos caracteres ele desenhou. */
@@ -63,7 +64,15 @@ describe.each(SCREENS)("$name", ({ name, screen: ui, replay }) => {
       observe() {}
       disconnect() {}
     }
-    vi.stubGlobal("ResizeObserver", NoopObserver);
+    vi.stubGlobal(
+      "ResizeObserver",
+      class extends NoopObserver {
+        constructor(onResize: () => void) {
+          super();
+          resized = onResize;
+        }
+      },
+    );
     vi.stubGlobal("IntersectionObserver", NoopObserver);
     vi.stubGlobal(
       "Image",
@@ -137,6 +146,16 @@ describe.each(SCREENS)("$name", ({ name, screen: ui, replay }) => {
     expect(motionPause.get()).toBe(false);
     frameAfter(16);
     expect(skipButton()).toBeInTheDocument();
+  });
+
+  it("ao mudar de tamanho, redesenha na hora, sem deixar o canvas vazio até o próximo quadro", () => {
+    render(ui);
+    loadImage();
+    frameAfter(LONG);
+    glyphs = 0;
+    act(() => resized());
+    expect(glyphs).toBeGreaterThan(500);
+    expect(frames.size).toBeLessThanOrEqual(1);
   });
 
   it("tirar a pausa segue do quadro final", () => {

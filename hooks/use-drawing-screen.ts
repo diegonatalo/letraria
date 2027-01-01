@@ -129,7 +129,11 @@ export const useDrawingScreen = ({ end, replayFrom = 0 }: Options) => {
       // Parado, um quadro avulso redesenha o mesmo instante; rodando, o loop já desenha o próximo.
       const redraw = () => {
         if (gate.running && !still) return;
+        drawNow();
+      };
+      const drawNow = () => {
         cancel();
+        due = 0;
         tick(performance.now());
       };
 
@@ -147,8 +151,9 @@ export const useDrawingScreen = ({ end, replayFrom = 0 }: Options) => {
       clockRef.current = { now: () => (gate.running ? performance.now() : stoppedAt), redraw };
       layout();
       const ro = new ResizeObserver(() => {
+        // Mudar o tamanho apaga o canvas: sem esperar o próximo quadro, para a tela não piscar.
         layout();
-        redraw();
+        drawNow();
       });
       ro.observe(box);
       schedule();
