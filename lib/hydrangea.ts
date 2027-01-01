@@ -159,7 +159,7 @@ export function buildHead(spec: HeadSpec, ytop: number, rnd: () => number, sid: 
 const R = new Float64Array(9);
 
 /** Uma cabeça de hortênsia: as florzinhas se abrem de dentro para fora conforme `open` vai de 0 a 1. */
-export function poseHead(f: Head, open: number, P: number, t: number, term: number, gate: number, out: PointBuffer) {
+export function poseHead(f: Head, open: number, P: number, term: number, gate: number, out: PointBuffer) {
   const bud = smoothstep(f.gKey - 0.03, f.gKey + 0.12, P);
   if (bud <= 0) return;
   const wob = gate * term;
@@ -168,15 +168,17 @@ export function poseHead(f: Head, open: number, P: number, t: number, term: numb
   const cz = f.cz + sway * 0.3;
   const cy = f.cy;
   const sc = f.size * (0.6 + 0.4 * bud);
+  // Quais florzinhas estão viradas para trás não muda com o balanço: cada ponto fica sempre no mesmo lugar da lista.
+  rotation(f.yaw, f.pitch, f.roll, R);
+  const B6 = R[6], B7 = R[7], B8 = R[8];
   rotation(f.yaw + 0.1 * wob, f.pitch + 0.04 * wob, f.roll, R);
   const R0 = R[0], R1 = R[1], R2 = R[2], R3 = R[3], R4 = R[4], R5 = R[5], R6 = R[6], R7 = R[7], R8 = R[8];
-  const breath = 1.6 * t + f.phase;
 
   for (let fl = 0; fl < f.nf; fl++) {
     const dx = f.d[fl * 3], dy = f.d[fl * 3 + 1], dz = f.d[fl * 3 + 2];
     const dl = HEAD_R * 1.025;
+    if ((B6 * dx + B7 * dy + B8 * dz) / dl < -0.3) continue; // virada para trás
     const nz = (R6 * dx + R7 * dy + R8 * dz) / dl;
-    if (nz < -0.3) continue; // virada para trás
     const nx = (R0 * dx + R1 * dy + R2 * dz) / dl;
     const ny = (R3 * dx + R4 * dy + R5 * dz) / dl;
     const lamb = 0.5 + 0.5 * (nx * LIGHT[0] + ny * LIGHT[1] + nz * LIGHT[2]);
@@ -210,7 +212,10 @@ export function poseHead(f: Head, open: number, P: number, t: number, term: numb
       out.x[j] = wx * q;
       out.y[j] = (wy - MID) * q + MID;
       out.z[j] = wz;
-      out.lum[j] = clamp(base + f.pl[s], 0, 1) * (1 + 0.05 * Math.sin(breath + vv * 3 + fl));
+      out.lum[j] = clamp(base + f.pl[s], 0, 1);
+      out.amp[j] = 0.05;
+      out.ph[j] = f.phase + vv * 3 + fl;
+      out.rate[j] = 1.6;
       const r0 = f.r[s], g0 = f.g[s], b0 = f.b[s];
       out.r[j] = r0 + (GREEN[0] - r0) * gk;
       out.g[j] = g0 + (GREEN[1] - g0) * gk;

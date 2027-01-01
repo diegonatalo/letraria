@@ -5,5 +5,24 @@
     "shot-01.svg",
     "shot-02.svg",
     "shot-03.svg"
-  ]
+  ],
+  "images": {
+    "banner.svg": {
+      "source": "dab2cedce6d6b55e581831f0d07c48efb05124c812f1fe41e625b5a2aebe3188",
+      "file": "79095d2570671daeabd7ee36a849dcd43510281e28226dfd32f942fe26e1cc50"
+    },
+    "shot-01.svg": {
+      "source": "7d6acb182a7a10880d68ad0383f20f2b4eaa4590a9fb6795399f149f1c0735c5",
+      "file": "096b3e7189b0816388b50c4e157d863ea7ce15df8550c299a197673e90848558"
+    },
+    "shot-02.svg": {
+      "source": "1800acbb39dc64a90e631d656c2cf3932468e764a0f522a26c10019e2430b455",
+      "file": "da1bc947361338b0c06613f4453f558f9b7167151e61fd4858b6d4a86eafb30b"
+    },
+    "shot-03.svg": {
+      "source": "61e556c3c053acdfd15d56218a7c19af947bec03284e81e32b0b2a568e5873c6",
+      "file": "56972a4de45054c26cf960dcdf94de96ebb2c5b47b170614a8f8b242a7c6ce6b"
+    }
+  },
+  "readme": "7db61b8b59630f85a40c438f9340d66f7fba504eee1660fd1a7534625f257752"
 }

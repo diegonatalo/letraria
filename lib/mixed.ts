@@ -18,7 +18,7 @@ export type Mixed = {
   sid: number;
   stemBack?: boolean;
   thick?: boolean;
-  pose: (open: number, P: number, t: number, term: number, gate: number, out: PointBuffer) => void;
+  pose: (open: number, P: number, term: number, gate: number, out: PointBuffer) => void;
 };
 
 const TAU = Math.PI * 2;
@@ -272,7 +272,7 @@ function ribbon(add: StaticAdd, sid: number, rnd: () => number) {
 }
 
 /** Girassol, rosa, tulipa, hortênsia e lírio numa cúpula, com margaridas nos vãos e fita de cetim. */
-export function buildMixed(seed = 31): BouquetOf<Mixed> {
+export function buildMixed(gap = 0, seed = 31): BouquetOf<Mixed> {
   const rnd = mulberry32(seed);
   const ytop = Math.max(...FOCALS.map((f) => f.y), ...DAISIES.map((f) => f.y));
   const flowers: Mixed[] = [];
@@ -283,34 +283,34 @@ export function buildMixed(seed = 31): BouquetOf<Mixed> {
   };
   const sid = () => flowers.length;
   const addBloom = (spec: BloomSpec, thick = false) => {
-    const bl = buildBloom(spec, ytop, rnd, sid());
+    const bl = buildBloom(spec, ytop, rnd, sid(), gap);
     add(
       { cx: bl.cx, cy: bl.cy, cz: bl.cz, yaw: bl.yaw, pitch: bl.pitch, delay: bl.delay, thick },
       bl.n + bl.dn,
-      (o, P, t, term, g, out) => poseBloom(bl, o, P, t, term, g, out),
+      (o, P, term, g, out) => poseBloom(bl, o, P, term, g, out),
     );
   };
 
   for (const spec of [...SUNFLOWERS, ...ROSES]) addBloom(spec);
   for (const spec of [...LILIES, ...TULIPS]) {
-    const f = buildFlower(spec, ytop, rnd, sid());
-    add({ cx: f.cx, cy: f.cy, cz: f.cz, yaw: f.yaw, pitch: f.pitch, delay: f.delay }, f.n + f.m, (o, P, t, term, g, out) => poseFlower(f, o, P, t, term, g, out));
+    const f = buildFlower(spec, ytop, rnd, sid(), gap);
+    add({ cx: f.cx, cy: f.cy, cz: f.cz, yaw: f.yaw, pitch: f.pitch, delay: f.delay }, f.n + f.m, (o, P, term, g, out) => poseFlower(f, o, P, term, g, out));
   }
   for (const spec of HEADS) {
     const h = buildHead(spec, ytop, rnd, sid());
-    add({ cx: h.cx, cy: h.cy, cz: h.cz, yaw: h.yaw, pitch: h.pitch, delay: h.delay }, h.n, (o, P, t, term, g, out) => poseHead(h, o, P, t, term, g, out));
+    add({ cx: h.cx, cy: h.cy, cz: h.cz, yaw: h.yaw, pitch: h.pitch, delay: h.delay }, h.n, (o, P, term, g, out) => poseHead(h, o, P, term, g, out));
   }
   // Margaridas por último: só os talos das flores grandes recebem folhas.
   const mainCount = flowers.length;
   for (const spec of DAISIES) addBloom(spec, true);
 
-  const statics = buildStatics(flowers, ytop, rnd, { ...LEAVES, stemPool: mainCount }, ribbon);
+  const statics = buildStatics(flowers, ytop, rnd, { ...LEAVES, stemPool: mainCount }, ribbon, gap);
   const capacity = statics.n + caps.reduce((a, b) => a + b, 0);
   const bq: BouquetOf<Mixed> = { flowers, statics, stems: flowers.length + 1, capacity, bounds: { xmin: 0, xmax: 0, ymin: 0, ymax: 0 } };
 
   const tmp = new PointBuffer(capacity);
-  poseStatics(statics, 2, 0, new Float32Array(bq.stems), 0, tmp);
-  for (const f of flowers) f.pose(1, 2, 0, 0, 0, tmp);
+  poseStatics(statics, 2, new Float32Array(bq.stems), 0, tmp);
+  for (const f of flowers) f.pose(1, 2, 0, 0, tmp);
   let xmin = Infinity, xmax = -Infinity, ymin = Infinity, ymax = -Infinity;
   for (let i = 0; i < tmp.n; i++) {
     xmin = Math.min(xmin, tmp.x[i]);
@@ -322,5 +322,5 @@ export function buildMixed(seed = 31): BouquetOf<Mixed> {
   return bq;
 }
 
-export const poseMixed = (f: Mixed, open: number, P: number, t: number, term: number, gate: number, out: PointBuffer) =>
-  f.pose(open, P, t, term, gate, out);
+export const poseMixed = (f: Mixed, open: number, P: number, term: number, gate: number, out: PointBuffer) =>
+  f.pose(open, P, term, gate, out);

@@ -4,16 +4,19 @@ import { useEffect, useRef } from "react";
 import { PauseButton } from "@/components/pause-button";
 import { SkipIntroButton } from "@/components/skip-intro-button";
 import { useDrawingScreen } from "@/hooks/use-drawing-screen";
-import { growthProgress, openProgress, swayGate, swayTerm, TIMELINE_END } from "@/lib/animation";
-import { charFor, clamp, FONT } from "@/lib/ascii";
-import { type Engine, PointBuffer, poseStatics } from "@/lib/lily";
+import { growthProgress, openProgress, restAfter, SWAY_AMP, swayGate, swayTerm, TIMELINE_END } from "@/lib/animation";
+import { clamp, FONT, RAMP } from "@/lib/ascii";
+import { gapFits, sampleGap } from "@/lib/density";
+import { createGlyphSheet, type GlyphSheet } from "@/lib/glyph-sheet";
+import { type BouquetOf, type Engine, PointBuffer, poseStatics } from "@/lib/lily";
 import { mulberry32 } from "@/lib/random";
+import { type Settled, settleBouquet } from "@/lib/settled-bouquet";
 import { relaxSprings, springStep } from "@/lib/spring";
 
 const BG = "#050505";
+const BG_PIXEL = 0xff050505; // o mesmo, num pixel RGBA
 const RADIUS = 80; // raio de repulsão do mouse (px)
 const STARS = 140;
-const GLYPHS = Array.from({ length: 128 }, (_, i) => String.fromCharCode(i));
 
 type Props<F extends { delay: number; sid: number }> = {
   engine: Engine<F>;
@@ -24,9 +27,9 @@ type Props<F extends { delay: number; sid: number }> = {
   grid?: { div: number; min: number; max: number }; // tamanho da fonte: altura / div, entre min e max (px)
 };
 
+const RAMP_CODES = Uint8Array.from(RAMP, (ch) => ch.charCodeAt(0));
 const DEFAULT_GRID = { div: 170, min: 5, max: 8 };
 const END = TIMELINE_END + 0.5; // segundos até o buquê pronto
-const REST_MS = 16; // folga entre quadros com o buquê pronto: o balanço é lento, e metade dos quadros basta
 
 const SHAPE_BTN =
   "inline-flex items-center gap-2 rounded-full border border-rose-900 px-4 py-1.5 font-mono text-xs text-rose-200 transition hover:border-rose-300 hover:text-rose-100 aria-pressed:border-rose-300 aria-pressed:text-rose-100";
@@ -42,10 +45,14 @@ export const BouquetCanvas = <F extends { delay: number; sid: number }>({ engine
     const ctx = canvas.getContext("2d")!;
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-    const bq = engine.build();
-    const out = new PointBuffer(bq.capacity);
-    const terms = new Float32Array(bq.stems);
-    const phases = Float32Array.from({ length: bq.stems }, (_, i) => (i * 2.399) % (Math.PI * 2));
+    // O tamanho na tela sai da nuvem inteira; o desenho usa só os pontos que as letras desta tela mostram.
+    const { bounds, stems } = engine.build();
+    let bq: BouquetOf<F>;
+    let gap = 0; // distância entre os pontos da nuvem em uso
+    let out = new PointBuffer(0);
+    let settled: Settled | null = null; // montado no primeiro quadro com todas as flores abertas
+    const terms = new Float32Array(stems);
+    const phases = Float32Array.from({ length: stems }, (_, i) => (i * 2.399) % (Math.PI * 2));
 
     const rnd = mulberry32(99);
     const stars = Array.from({ length: STARS }, () => ({ x: rnd(), y: rnd(), ph: rnd() * 6.28, sp: 0.6 + rnd() * 1.8, s: rnd() < 0.15 ? 2 : 1 }));
@@ -66,12 +73,18 @@ export const BouquetCanvas = <F extends { delay: number; sid: number }>({ engine
     let dispY = new Float32Array(0);
     let velX = new Float32Array(0);
     let velY = new Float32Array(0);
-    let bKey = new Int32Array(0);
-    let bX = new Float32Array(0);
-    let bY = new Float32Array(0);
-    let bCh = new Uint8Array(0);
-    let order = new Int32Array(0);
-    const counts = new Int32Array(32769);
+    // As letras são montadas numa imagem do tamanho do buquê, em pixels do canvas, e copiadas de uma vez.
+    const sheetCtx = document.createElement("canvas").getContext("2d", { willReadFrequently: true })!;
+    let image: ImageData;
+    let pixels = new Uint32Array(0);
+    let sheet: GlyphSheet;
+    let layerX = 0;
+    let layerY = 0;
+    // As células que a imagem cobre: só elas podem ter letra.
+    let firstCol = 0;
+    let lastCol = 0;
+    let firstRow = 0;
+    let lastRow = 0;
     const mouse = { x: -1e4, y: -1e4, on: false };
 
     const layout = () => {
@@ -95,40 +108,68 @@ export const BouquetCanvas = <F extends { delay: number; sid: number }>({ engine
       dispY = new Float32Array(n);
       velX = new Float32Array(n);
       velY = new Float32Array(n);
-      bKey = new Int32Array(n);
-      bX = new Float32Array(n);
-      bY = new Float32Array(n);
-      bCh = new Uint8Array(n);
-      order = new Int32Array(n);
 
-      const b = bq.bounds;
+      const b = bounds;
       scale = Math.min((H * 0.7) / (b.ymax - b.ymin), (W * 0.92) / (b.xmax - b.xmin));
       ox = W / 2 - ((b.xmin + b.xmax) / 2) * scale;
       oy = H / 2 + ((b.ymin + b.ymax) / 2) * scale;
+
+      const needed = sampleGap(cw, scale);
+      if (!gapFits(gap, needed)) {
+        gap = needed;
+        bq = engine.build(gap);
+        out = new PointBuffer(bq.capacity);
+        settled = null;
+      }
+
+      // Folga em volta do buquê: o balanço, as flores se abrindo e as letras que o mouse empurra.
+      const margin = (0.1 + 2 * SWAY_AMP) * scale + (mouseFx ? RADIUS : 0);
+      layerX = Math.floor((ox + b.xmin * scale - margin) * dpr);
+      layerY = Math.floor((oy - b.ymax * scale - margin) * dpr);
+      const layerSize = (units: number) => Math.max(1, Math.ceil((units * scale + margin * 2) * dpr));
+      image = ctx.createImageData(layerSize(b.xmax - b.xmin), layerSize(b.ymax - b.ymin));
+      pixels = new Uint32Array(image.data.buffer);
+      firstCol = clamp(Math.floor(layerX / dpr / cw), 0, cols);
+      lastCol = clamp(Math.ceil((layerX + image.width) / dpr / cw), 0, cols);
+      firstRow = clamp(Math.floor(layerY / dpr / fontPx), 0, rows);
+      lastRow = clamp(Math.ceil((layerY + image.height) / dpr / fontPx), 0, rows);
+      sheet = createGlyphSheet(sheetCtx, `bold ${fontPx * dpr}px ${FONT}`, fontPx * dpr, pixels, image.width);
     };
 
     let last = 0;
+    let moving = false; // letras empurradas pelo mouse ainda voltando ao lugar
+    let cost = 0; // quanto custa um quadro do buquê pronto (ms)
 
     const draw = (t: number) => {
+      const startedAt = performance.now();
       const P = still ? 1.2 : growthProgress(t);
       const gate = still ? 0 : swayGate(t);
       for (let i = 0; i < terms.length; i++) terms[i] = swayTerm(t, phases[i]);
-      out.n = 0;
-      poseStatics(bq.statics, P, t, terms, gate, out);
-      for (const f of bq.flowers) engine.poseFlower(f, still ? 1 : openProgress(t, f.delay), P, t, terms[f.sid], gate, out);
+      let pts = out;
+      if (!still && t >= TIMELINE_END) {
+        settled ??= settleBouquet(bq, engine.poseFlower, { w: cw / scale, h: fontPx / scale });
+        settled.pose(terms);
+        pts = settled.points;
+      } else {
+        out.n = 0;
+        poseStatics(bq.statics, P, terms, gate, out);
+        for (const f of bq.flowers) engine.poseFlower(f, still ? 1 : openProgress(t, f.delay), P, terms[f.sid], gate, out);
+      }
 
       // Um caractere por célula: vence o ponto mais próximo do espectador.
       owner.fill(-1);
       zbuf.fill(-1e9);
       const ix = 1 / cw;
       const iy = 1 / fontPx;
-      for (let i = 0; i < out.n; i++) {
-        const c = ((ox + out.x[i] * scale) * ix) | 0;
-        const r = ((oy - out.y[i] * scale) * iy) | 0;
+      const { n, x: px, y: py, z: pz } = pts;
+      for (let i = 0; i < n; i++) {
+        const c = ((ox + px[i] * scale) * ix) | 0;
+        const r = ((oy - py[i] * scale) * iy) | 0;
         if (c < 0 || r < 0 || c >= cols || r >= rows) continue;
         const k = r * cols + c;
-        if (out.z[i] > zbuf[k]) {
-          zbuf[k] = out.z[i];
+        const z = pz[i];
+        if (z > zbuf[k]) {
+          zbuf[k] = z;
           owner[k] = i;
         }
       }
@@ -155,32 +196,18 @@ export const BouquetCanvas = <F extends { delay: number; sid: number }>({ engine
           }
         }
       }
-      const moving = !still && relaxSprings(dispX, dispY, velX, velY, dt);
+      if (mouse.on || moving) moving = !still && relaxSprings(dispX, dispY, velX, velY, dt);
 
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.fillStyle = BG;
-      ctx.fillRect(0, 0, W, H);
-
-      ctx.fillStyle = "#fff";
-      for (const s of stars) {
-        ctx.globalAlpha = still ? 0.4 : 0.12 + 0.55 * (0.5 + 0.5 * Math.sin(t * s.sp + s.ph));
-        ctx.fillRect(s.x * W, s.y * H, s.s, s.s);
-      }
-      ctx.globalAlpha = 1;
-
-      ctx.font = `bold ${fontPx}px ${FONT}`;
-      ctx.textBaseline = "top";
       const hover = mouse.on && !still;
-      // Agrupa as células por cor (ordenação por contagem): uma troca de fillStyle por cor, não por caractere.
-      let m = 0;
-      for (let r = 0; r < rows; r++) {
-        for (let c = 0; c < cols; c++) {
+      pixels.fill(BG_PIXEL);
+      for (let r = firstRow; r < lastRow; r++) {
+        for (let c = firstCol; c < lastCol; c++) {
           const k = r * cols + c;
           const i = owner[k];
           if (i < 0) continue;
           const x = c * cw;
           const y = r * fontPx;
-          let lum = out.lum[i];
+          let lum = pts.lumAt(i, t);
           let hv = 0;
           if (hover) {
             const d = Math.hypot(x + cw / 2 - mouse.x, y + fontPx / 2 - mouse.y);
@@ -189,36 +216,32 @@ export const BouquetCanvas = <F extends { delay: number; sid: number }>({ engine
           lum = clamp(lum + hv * 0.4, 0, 1);
           const f = 0.5 + 0.7 * lum;
           const w = hv * 70;
-          let rr = out.r[i] * f + w;
-          let gg = out.g[i] * f + w;
-          let bb = out.b[i] * f + w;
-          rr = rr > 255 ? 255 : rr;
-          gg = gg > 255 ? 255 : gg;
-          bb = bb > 255 ? 255 : bb;
-          const key = (((rr as number) >> 3) << 10) | ((gg >> 3) << 5) | (bb >> 3);
-          bKey[m] = key;
-          bX[m] = x + dispX[k];
-          bY[m] = y + dispY[k];
-          const code = out.ch[i];
-          bCh[m] = code || charFor(lum).charCodeAt(0);
-          counts[key + 1]++;
-          m++;
+          const rr = Math.min(255, pts.r[i] * f + w);
+          const gg = Math.min(255, pts.g[i] * f + w);
+          const bb = Math.min(255, pts.b[i] * f + w);
+          sheet.stamp(pts.ch[i] || RAMP_CODES[Math.min(RAMP_CODES.length - 1, (lum * RAMP_CODES.length) | 0)], (x + dispX[k]) * dpr - layerX, (y + dispY[k]) * dpr - layerY, rr, gg, bb);
         }
       }
-      for (let k = 0; k < 32768; k++) counts[k + 1] += counts[k];
-      for (let j = 0; j < m; j++) order[counts[bKey[j]]++] = j;
-      let lastKey = -1;
-      for (let q = 0; q < m; q++) {
-        const j = order[q];
-        const key = bKey[j];
-        if (key !== lastKey) {
-          lastKey = key;
-          ctx.fillStyle = `rgb(${(key >> 10) << 3},${((key >> 5) & 31) << 3},${(key & 31) << 3})`;
-        }
-        ctx.fillText(GLYPHS[bCh[j]], bX[j], bY[j]);
+
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.fillStyle = BG;
+      ctx.fillRect(0, 0, W, H);
+      ctx.putImageData(image, layerX, layerY);
+
+      // As estrelas ficam atrás das letras: onde há uma letra, a estrela não aparece.
+      ctx.fillStyle = "#fff";
+      for (const s of stars) {
+        const sx = Math.round(s.x * W * dpr) - layerX;
+        const sy = Math.round(s.y * H * dpr) - layerY;
+        if (sx >= 0 && sy >= 0 && sx < image.width && sy < image.height && pixels[sy * image.width + sx] !== BG_PIXEL) continue;
+        ctx.globalAlpha = still ? 0.4 : 0.12 + 0.55 * (0.5 + 0.5 * Math.sin(t * s.sp + s.ph));
+        ctx.fillRect(s.x * W, s.y * H, s.s, s.s);
       }
-      counts.fill(0);
-      return t >= END && !hover && !moving ? REST_MS : undefined;
+      ctx.globalAlpha = 1;
+
+      if (t < END || hover || moving) return;
+      cost += (performance.now() - startedAt - cost) * (cost ? 0.2 : 1);
+      return restAfter(cost);
     };
 
     const disconnect = connect({ box, layout, draw });
